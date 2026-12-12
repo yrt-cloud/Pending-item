@@ -1,18 +1,26 @@
-﻿<!DOCTYPE html>
+
+<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arsip Barang Belum Tersedia - Koperasi</title>
+    <title>Daftar Tunggu Barang Kosong - Koperasi BNI KCU Bandung</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Menambahkan Lucide Icons -->
+    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
-        body { font-family: 'Inter', sans-serif; }
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: #f8fafc;
+        }
         
         .row-pending { 
-            background-color: #fff1f2 !important; 
+            transition: all 0.2s ease;
+        }
+        .row-pending:hover {
+            background-color: #fff1f2 !important;
         }
 
         @media print {
@@ -20,197 +28,692 @@
             .print-only { display: block !important; }
             body { background: white; padding: 0; }
             table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-            th, td { border: 1px solid black; padding: 8px; text-align: left; }
-            th { background-color: #f2f2f2 !important; -webkit-print-color-adjust: exact; }
+            th, td { border: 1px solid #333; padding: 8px; text-align: left; font-size: 12px; }
+            th { background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact; }
         }
         
         .print-only { display: none; }
-        
-        #masterList option, #unitList option { font-weight: bold; }
-        
-        .header-btn {
-            height: 42px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
 
         .scroll-custom::-webkit-scrollbar {
             width: 6px;
+            height: 6px;
         }
         .scroll-custom::-webkit-scrollbar-track {
-            background: #f1f1f1;
+            background: #f1f5f9;
+            border-radius: 10px;
         }
         .scroll-custom::-webkit-scrollbar-thumb {
-            background: #d1d5db;
+            background: #cbd5e1;
             border-radius: 10px;
+        }
+        .scroll-custom::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Animasi halus untuk modal */
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .modal-animate {
+            animation: fadeInScale 0.15s ease-out forwards;
         }
     </style>
 </head>
-<body class="bg-gray-100 min-h-screen">
+<body class="text-slate-800 min-h-screen">
 
     <div class="max-w-7xl mx-auto p-4 md:p-6 no-print">
-        <!-- Header -->
-        <header class="mb-6 flex flex-col lg:flex-row lg:items-center justify-between bg-white p-6 rounded-xl shadow-sm border border-gray-200 gap-4">
+        <!-- Header Utama -->
+        <header class="mb-6 bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="flex items-center gap-4">
-                <!-- Icon Header Baru Menggunakan Lucide (Package) -->
-                <div class="bg-red-600 p-3 rounded-lg text-white shadow-lg shadow-red-200">
-                    <i data-lucide="package" class="w-8 h-8"></i>
+                <div class="bg-gradient-to-br from-rose-500 to-red-600 p-3.5 rounded-xl text-white shadow-lg shadow-rose-200">
+                    <i data-lucide="package-search" class="w-7 h-7"></i>
                 </div>
                 <div>
-                    <h1 class="text-2xl font-bold text-gray-800 tracking-tight">Daftar Tunggu Barang Kosong</h1>
-                    <p class="text-gray-500 text-sm font-medium">Unit dan KLN BNI Kcu.Bandung</p>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Daftar Tunggu Barang Kosong</h1>
+                        <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">
+                            Pengingat Stok
+                        </span>
+                    </div>
+                    <p class="text-slate-500 text-xs md:text-sm font-medium mt-0.5">Koperasi — Unit & KLN BNI KCU Bandung</p>
                 </div>
             </div>
             
-            <div class="flex flex-row items-center gap-2">
-                <button onclick="exportData()" class="header-btn bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold px-4 rounded-lg shadow-sm transition-all flex gap-2">
-                    <i data-lucide="download" class="w-3 h-3"></i> BACKUP
+            <!-- Tombol Utilitas Backup / Restore / Cetak Pending -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="printPendingSummary()" title="Cetak daftar barang yang masih kosong untuk belanja/order" class="h-10 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3.5 rounded-xl shadow-sm transition-all flex items-center gap-2">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>Cetak Daftar Order</span>
+                </button>
+
+                <button type="button" onclick="exportData()" title="Simpan salinan data ke komputer" class="h-10 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold px-3.5 rounded-xl transition-all flex items-center gap-1.5">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Backup</span>
                 </button>
                 
-                <label class="header-btn bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold px-4 rounded-lg shadow-sm transition-all cursor-pointer flex gap-2">
-                    <i data-lucide="upload" class="w-3 h-3"></i> RESTORE
+                <label title="Pulihkan data dari file backup JSON" class="h-10 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-xs font-bold px-3.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5">
+                    <i data-lucide="upload" class="w-4 h-4"></i>
+                    <span>Restore</span>
                     <input type="file" id="importFile" class="hidden" accept=".json" onchange="importData(event)">
                 </label>
-
-                <div class="header-btn bg-red-600 px-4 rounded-lg shadow-lg shadow-red-100 flex items-center gap-3 min-w-[120px]">
-                    <span id="countPending" class="text-xl font-bold text-white leading-none">0</span>
-                    <span class="text-[8px] text-white font-bold uppercase tracking-widest leading-tight text-left">Barang<br>Pending</span>
-                </div>
             </div>
         </header>
 
+        <!-- Dashboard Ringkasan Informasi (KPI Cards) -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-3.5">
+                <div class="p-3 bg-rose-50 text-rose-600 rounded-xl">
+                    <i data-lucide="clock" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-semibold text-slate-500">Item Pending</p>
+                    <p id="statPendingItems" class="text-2xl font-extrabold text-slate-900">0</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-3.5">
+                <div class="p-3 bg-amber-50 text-amber-600 rounded-xl">
+                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-semibold text-slate-500">Tunggu > 7 Hari</p>
+                    <p id="statOverdueItems" class="text-2xl font-extrabold text-amber-600">0</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-3.5">
+                <div class="p-3 bg-blue-50 text-blue-600 rounded-xl">
+                    <i data-lucide="building-2" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-semibold text-slate-500">Unit Menunggu</p>
+                    <p id="statWaitingUnits" class="text-2xl font-extrabold text-slate-900">0</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center gap-3.5">
+                <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+                    <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs font-semibold text-slate-500">Total Selesai</p>
+                    <p id="statDoneItems" class="text-2xl font-extrabold text-emerald-600">0</p>
+                </div>
+            </div>
+        </div>
+
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
-            <!-- Form Input Area -->
+            <!-- Kolom Kiri: Form Input Permintaan -->
             <div class="xl:col-span-4">
-                <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200 sticky top-6">
-                    <div class="flex justify-between items-center mb-4 border-b pb-2">
-                        <h2 class="text-lg font-semibold text-gray-700">Catat Permintaan</h2>
-                        <button onclick="resetFullForm()" class="text-[10px] bg-gray-100 hover:bg-gray-200 px-2 py-1 rounded text-gray-500 font-bold uppercase">Reset</button>
-                    </div>
-                    
-                    <div class="space-y-4 mb-4">
-                        <div>
-                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Tanggal Permintaan</label>
-                            <input type="date" id="tglMaster" class="w-full p-2.5 border border-gray-300 rounded focus:ring-2 focus:ring-red-500 outline-none font-semibold text-sm">
+                <div class="bg-white p-5 md:p-6 rounded-2xl shadow-sm border border-slate-200/80 sticky top-6">
+                    <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="plus-circle" class="w-5 h-5 text-rose-600"></i>
+                            <h2 class="text-base font-bold text-slate-800">Catat Barang Kosong</h2>
                         </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Unit Kerja / KLN</label>
-                            <input type="text" id="unitMaster" list="unitList" placeholder="Ketik Unit Kerja..." class="w-full p-2.5 border border-gray-300 rounded focus:ring-2 focus:ring-red-500 outline-none font-medium text-sm">
-                            <datalist id="unitList"></datalist>
-                        </div>
+                        <button type="button" onclick="resetFullForm()" class="text-xs bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg text-slate-600 font-bold transition-colors">
+                            Reset
+                        </button>
                     </div>
 
-                    <div class="space-y-3 bg-red-50 p-4 rounded-lg border border-dashed border-red-200">
-                        <h3 class="text-xs font-bold text-red-700 uppercase">Detail Barang Kosong:</h3>
+                    <!-- Info Unit, Nama Pengambil & Tanggal -->
+                    <div class="space-y-3.5 mb-5">
                         <div>
-                            <label class="block text-[10px] font-bold text-gray-400 uppercase mb-1">Nama Barang</label>
-                            <input type="text" id="tempNama" list="masterList" placeholder="Ketik atau pilih barang..." class="w-full p-2 text-sm border border-gray-300 rounded mb-2 outline-none focus:ring-1 focus:ring-red-400">
-                            <datalist id="masterList"></datalist>
-
-                            <div class="grid grid-cols-2 gap-2 mb-3">
-                                <div>
-                                    <label class="block text-[10px] font-bold text-gray-400 uppercase mb-1">QTY</label>
-                                    <input type="number" id="tempQty" placeholder="0" class="w-full p-2 text-sm border border-gray-300 rounded">
-                                </div>
-                                <div>
-                                    <label class="block text-[10px] font-bold text-gray-400 uppercase mb-1">Satuan</label>
-                                    <select id="tempSatuan" class="w-full p-2 text-sm border border-gray-300 rounded outline-none focus:ring-1 focus:ring-red-400 bg-white font-medium">
-                                        <option value="Pcs">Pcs</option>
-                                        <option value="Pack">Pack</option>
-                                        <option value="Lusin">Lusin</option>
-                                        <option value="Box">Box</option>
-                                        <option value="Rim">Rim</option>
-                                    </select>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Tanggal Permintaan</label>
+                            <input type="date" id="tglMaster" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none font-semibold text-sm transition-all">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Unit Kerja / KLN</label>
+                                <div class="relative">
+                                    <input type="text" id="unitMaster" list="unitList" placeholder="Contoh: KLN Buah Batu" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none font-medium text-sm transition-all">
+                                    <datalist id="unitList"></datalist>
                                 </div>
                             </div>
-
-                            <button onclick="addItemToStaging()" class="w-full bg-red-500 hover:bg-red-600 text-white text-xs font-bold py-2.5 rounded transition-all shadow-md">
-                                + TAMBAH KE DAFTAR
-                            </button>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Nama Pemohon / Pengambil</label>
+                                <input type="text" id="pengambilMaster" placeholder="Nama PIC / Pemohon" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none font-medium text-sm transition-all">
+                            </div>
                         </div>
                     </div>
 
-                    <div id="stagingArea" class="mt-4 space-y-2 max-h-48 overflow-y-auto hidden scroll-custom"></div>
+                    <!-- Box Detail Barang -->
+                    <div class="space-y-3 bg-rose-50/70 p-4 rounded-xl border border-rose-200/80">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-extrabold text-rose-800 uppercase tracking-wider">Detail Barang</h3>
+                            <span class="text-[11px] text-rose-600 font-medium">Tekan Enter untuk tambah</span>
+                        </div>
 
-                    <button id="btnSaveFinal" onclick="saveFinal()" class="w-full mt-6 bg-slate-800 hover:bg-black text-white font-bold py-3 rounded shadow-lg transition-all hidden">
-                        SIMPAN KE ARSIP
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Barang</label>
+                            <input type="text" id="tempNama" list="masterList" placeholder="Ketik nama barang..." onkeydown="handleEnterKey(event)" class="w-full p-2.5 text-sm bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-rose-400 font-medium">
+                            <datalist id="masterList"></datalist>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah (QTY)</label>
+                                <input type="number" id="tempQty" min="1" placeholder="1" onkeydown="handleEnterKey(event)" class="w-full p-2.5 text-sm bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-rose-400 font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Satuan</label>
+                                <select id="tempSatuan" class="w-full p-2.5 text-sm bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-rose-400 font-semibold">
+                                    <option value="Pcs">Pcs</option>
+                                    <option value="Pack">Pack</option>
+                                    <option value="Box">Box</option>
+                                    <option value="Rim">Rim</option>
+                                    <option value="Lusin">Lusin</option>
+                                    <option value="Botol">Botol</option>
+                                    <option value="Roll">Roll</option>
+                                    <option value="Set">Set</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan / Keterangan (Opsional)</label>
+                            <input type="text" id="tempCatatan" placeholder="Contoh: Warna hitam, ukuran A4, dll" onkeydown="handleEnterKey(event)" class="w-full p-2 text-xs bg-white border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-rose-400">
+                        </div>
+
+                        <div class="flex items-center justify-between pt-1">
+                            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                                <input type="checkbox" id="tempUrgent" class="w-4 h-4 text-rose-600 rounded border-slate-300 focus:ring-rose-500">
+                                <span class="text-xs font-bold text-rose-700 flex items-center gap-1">
+                                    <i data-lucide="flame" class="w-3.5 h-3.5"></i> Tandai Mendesak (Urgent)
+                                </span>
+                            </label>
+                        </div>
+
+                        <button type="button" onclick="addItemToStaging()" class="w-full mt-2 bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white text-xs font-bold py-3 rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>TAMBAH KE DAFTAR SEMENTARA</span>
+                        </button>
+                    </div>
+
+                    <!-- Daftar Sementara (Staging) -->
+                    <div id="stagingArea" class="mt-4 space-y-2 max-h-56 overflow-y-auto hidden scroll-custom p-1"></div>
+
+                    <button id="btnSaveFinal" type="button" onclick="saveFinal()" class="w-full mt-4 bg-slate-900 hover:bg-black active:scale-[0.99] text-white text-sm font-bold py-3.5 rounded-xl shadow-md transition-all hidden flex items-center justify-center gap-2">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>SIMPAN SEMUA KE ARSIP</span>
                     </button>
                 </div>
             </div>
 
-            <div class="xl:col-span-8 space-y-6">
+            <!-- Kolom Kanan: Daftar Data & Rekap -->
+            <div class="xl:col-span-8 space-y-5">
                 <!-- Navigasi Tab -->
-                <div class="flex flex-wrap gap-2 border-b border-gray-200">
-                    <button id="tabPending" onclick="switchTab('pending')" class="px-6 py-2 font-bold text-sm border-b-2 border-red-600 text-red-600 transition-all">PENDING</button>
-                    <button id="tabDone" onclick="switchTab('done')" class="px-6 py-2 font-bold text-sm text-gray-400 hover:text-gray-600 transition-all">RIWAYAT SELESAI</button>
-                    <button id="tabRekap" onclick="switchTab('rekap')" class="px-6 py-2 font-bold text-sm text-gray-400 hover:text-gray-600 transition-all">REKAP & MASTER</button>
+                <div class="bg-white p-1.5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-wrap gap-1">
+                    <button id="tabPending" type="button" onclick="switchTab('pending')" class="flex-1 py-2.5 px-4 rounded-xl font-bold text-xs md:text-sm bg-rose-600 text-white shadow-sm transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="hourglass" class="w-4 h-4"></i>
+                        <span>MASIH KOSONG</span>
+                        <span id="badgeTabPending" class="bg-white/20 text-white px-2 py-0.5 rounded-full text-xs">0</span>
+                    </button>
+                    <button id="tabDone" type="button" onclick="switchTab('done')" class="flex-1 py-2.5 px-4 rounded-xl font-bold text-xs md:text-sm text-slate-500 hover:bg-slate-50 transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="check-circle" class="w-4 h-4"></i>
+                        <span>SUDAH DIAMBIL</span>
+                    </button>
+                    <button id="tabRekap" type="button" onclick="switchTab('rekap')" class="flex-1 py-2.5 px-4 rounded-xl font-bold text-xs md:text-sm text-slate-500 hover:bg-slate-50 transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                        <span>REKAP & MASTER</span>
+                    </button>
                 </div>
 
-                <!-- Fitur Pencarian -->
-                <div id="searchBarContainer" class="relative">
-                    <input type="text" id="searchInput" oninput="renderData()" placeholder="Cari Unit Kerja atau Nama Barang..." class="w-full p-3 pl-10 border border-gray-300 rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                    <span class="absolute left-3 top-3.5 text-gray-400">🔍</span>
+                <!-- Bar Pencarian & Filter (Muncul di Tab Pending & Done) -->
+                <div id="searchBarContainer" class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <div class="relative flex-1">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+                            <input type="text" id="searchInput" oninput="renderData()" placeholder="Cari nama barang, unit kerja, atau catatan..." class="w-full p-2.5 pl-10 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                            <button id="clearSearchBtn" type="button" onclick="clearSearch()" class="hidden absolute right-3 top-2.5 text-slate-400 hover:text-slate-600">
+                                <i data-lucide="x-circle" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <div class="flex gap-2">
+                            <select id="filterUnitSelect" onchange="renderData()" class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">Semua Unit</option>
+                            </select>
+
+                            <select id="sortSelect" onchange="renderData()" class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="newest">Terbaru</option>
+                                <option value="oldest">Terlama Ditunggu</option>
+                                <option value="urgent">Prioritas Mendesak</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Filter Cepat Chips -->
+                    <div id="quickFilterChips" class="flex items-center gap-2 overflow-x-auto pb-1 scroll-custom text-xs">
+                        <span class="text-slate-400 font-semibold shrink-0">Filter cepat:</span>
+                        <button type="button" onclick="setQuickFilter('all')" id="chip-all" class="px-3 py-1 rounded-full font-bold bg-slate-800 text-white shrink-0 transition-colors">Semua</button>
+                        <button type="button" onclick="setQuickFilter('urgent')" id="chip-urgent" class="px-3 py-1 rounded-full font-semibold bg-slate-100 text-slate-600 hover:bg-rose-100 hover:text-rose-700 shrink-0 transition-colors flex items-center gap-1">
+                            <i data-lucide="flame" class="w-3 h-3 text-rose-500"></i> Mendesak
+                        </button>
+                        <button type="button" onclick="setQuickFilter('overdue')" id="chip-overdue" class="px-3 py-1 rounded-full font-semibold bg-slate-100 text-slate-600 hover:bg-amber-100 hover:text-amber-700 shrink-0 transition-colors flex items-center gap-1">
+                            <i data-lucide="alert-circle" class="w-3 h-3 text-amber-500"></i> > 7 Hari
+                        </button>
+                    </div>
                 </div>
 
-                <div id="mainView" class="space-y-6"></div>
+                <!-- Area Konten Utama -->
+                <div id="mainView" class="space-y-5"></div>
+
+                <!-- Floating Bar Aksi Massal (Saat beberapa barang dicentang) -->
+                <div id="bulkActionBar" class="hidden sticky bottom-4 z-40 bg-slate-900 text-white p-3.5 md:px-5 rounded-2xl shadow-2xl border border-slate-700 flex flex-wrap items-center justify-between gap-3 modal-animate">
+                    <div class="flex items-center gap-2.5">
+                        <span class="bg-emerald-500 text-slate-950 font-extrabold text-xs px-2.5 py-1 rounded-lg" id="bulkSelectedCount">0</span>
+                        <span class="text-xs md:text-sm font-bold">barang dipilih untuk diambil sekaligus</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="clearBulkSelection()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-colors">
+                            Batal Pilih
+                        </button>
+                        <button type="button" onclick="openBulkModalUpdate()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition-colors shadow-md flex items-center gap-1.5">
+                            <i data-lucide="check-check" class="w-4 h-4"></i>
+                            <span>Konfirmasi Sekaligus</span>
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
     <!-- Container Cetak PDF -->
-    <div id="printArea" class="print-only"></div>
+    <div id="printArea" class="print-only p-6"></div>
 
-    <!-- Modal Update -->
-    <div id="modalUpdate" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center z-[100] p-4 no-print">
-        <div class="bg-white p-6 rounded-xl shadow-2xl w-full max-w-md">
-            <div class="mb-4">
-                <h3 class="text-lg font-bold">Konfirmasi Pengambilan</h3>
-                <p id="modalBarangInfo" class="text-xs text-gray-500 font-medium"></p>
+    <!-- Modal 1: Konfirmasi Pengambilan (Selesai) -->
+    <div id="modalUpdate" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center z-[100] p-3 sm:p-4 no-print overflow-y-auto">
+        <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-2xl w-full max-w-lg modal-animate border border-slate-100 max-h-[92vh] overflow-y-auto scroll-custom my-auto">
+            <div class="flex items-start justify-between mb-3 pb-2 border-b border-slate-100">
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">Barang Tersedia</span>
+                    <h3 class="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">Konfirmasi Pengambilan</h3>
+                    <p id="modalBarangInfo" class="text-xs text-slate-500 font-medium"></p>
+                </div>
+                <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
             </div>
             
-            <div class="space-y-4">
-                <div>
-                    <label class="block text-xs font-bold text-gray-500 mb-1 uppercase tracking-wider">Tanggal Diambil:</label>
-                    <input type="date" id="tglUpdate" class="w-full p-2.5 border border-gray-300 rounded font-semibold focus:ring-2 focus:ring-green-500 outline-none">
-                </div>
-                
-                <div class="bg-green-50 p-4 rounded-lg border border-green-100">
-                    <label class="block text-xs font-bold text-green-700 mb-1 uppercase tracking-wider">Jumlah Tersedia:</label>
-                    <div class="flex items-center gap-3">
-                        <input type="number" id="qtyUpdate" class="w-full p-2.5 border border-green-300 rounded font-bold text-lg focus:ring-2 focus:ring-green-500 outline-none">
-                        <span id="modalSatuan" class="font-bold text-green-700 uppercase"></span>
+            <div class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Tanggal Diambil Unit:</label>
+                        <input type="date" id="tglUpdate" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-xs sm:text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Penerima Barang:</label>
+                        <input type="text" id="penerimaUpdate" placeholder="Nama penerima..." class="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-xs sm:text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
                     </div>
                 </div>
+                
+                <div id="partialQtyBox" class="bg-emerald-50/80 p-3 rounded-xl border border-emerald-200">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <label class="text-xs font-bold text-emerald-800">Jumlah Tersedia & Diambil:</label>
+                        <div class="flex items-center gap-2 sm:w-44">
+                            <input type="number" id="qtyUpdate" min="1" oninput="updatePartialInfo()" onchange="updatePartialInfo()" class="w-full p-2 bg-white border border-emerald-300 rounded-xl font-extrabold text-base text-emerald-900 focus:ring-2 focus:ring-emerald-500 outline-none">
+                            <span id="modalSatuan" class="font-extrabold text-emerald-800 uppercase text-xs shrink-0"></span>
+                        </div>
+                    </div>
+                    <div id="partialQtyButtons" class="flex flex-wrap items-center gap-1.5 mt-2 pt-2 border-t border-emerald-200/70 text-[11px]">
+                        <span class="text-emerald-800 font-semibold mr-0.5">Cepat:</span>
+                        <button type="button" onclick="setPartialQty(1)" class="px-2 py-0.5 rounded-md bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-bold transition-colors">1</button>
+                        <button type="button" onclick="setPartialQtyHalf()" id="btnSetHalf" class="px-2 py-0.5 rounded-md bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-bold transition-colors hidden">Setengah</button>
+                        <button type="button" onclick="setPartialQtyFull()" id="btnSetFull" class="px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-colors">Semua Diminta</button>
+                    </div>
+                    <p id="partialInfoText" class="text-[10px] text-emerald-700 mt-1.5 leading-snug">
+                        Jika kurang dari permintaan, sisa barang otomatis tetap tercatat di daftar <b>Masih Kosong</b>.
+                    </p>
+                </div>
+
+                <!-- Rincian Jumlah Per Barang Saat Konfirmasi Sekaligus -->
+                <div id="bulkQtyListBox" class="hidden bg-emerald-50/70 p-3 rounded-xl border border-emerald-200 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold text-emerald-900">Jumlah Diambil Per Barang:</span>
+                        <button type="button" onclick="setAllBulkToMax()" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-800 transition-colors">
+                            Isi Semua Maksimal
+                        </button>
+                    </div>
+                    <div id="bulkQtyItemsContainer" class="space-y-2 max-h-40 overflow-y-auto scroll-custom pr-1"></div>
+                    <p class="text-[10px] text-emerald-800 leading-snug">
+                        Jika jumlah yang diambil lebih kecil dari kuantitas permintaan, selisihnya otomatis tetap berada di daftar <b>Masih Kosong</b>.
+                    </p>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-[11px] font-bold text-slate-600">Tanda Tangan Penerima (Opsional):</label>
+                        <button type="button" onclick="clearSignature()" class="text-[11px] font-bold text-rose-600 hover:underline flex items-center gap-1">
+                            <i data-lucide="eraser" class="w-3 h-3"></i> Hapus TTD
+                        </button>
+                    </div>
+                    <div class="border-2 border-dashed border-slate-300 rounded-xl bg-slate-50 overflow-hidden relative">
+                        <canvas id="signatureCanvas" class="w-full h-20 touch-none cursor-crosshair block"></canvas>
+                        <span id="sigPlaceholder" class="absolute inset-0 flex items-center justify-center text-[11px] text-slate-400 pointer-events-none select-none">
+                            Goreskan tanda tangan di kotak ini (opsional)
+                        </span>
+                    </div>
+                </div>
+
+                <label class="flex items-start gap-2 p-2.5 bg-blue-50/80 border border-blue-200 rounded-xl cursor-pointer select-none">
+                    <input type="checkbox" id="konfirmasiCepatUpdate" checked class="mt-0.5 w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 shrink-0">
+                    <span class="text-[11px] text-slate-700 leading-snug">
+                        <strong class="text-blue-800">Konfirmasi Serah Terima Cepat:</strong> Penerima menyetujui pengambilan barang sesuai nama & jumlah yang tercatat.
+                    </span>
+                </label>
             </div>
 
-            <div class="flex gap-2 mt-6">
-                <button onclick="closeModal()" class="flex-1 py-3 bg-gray-100 font-bold rounded text-gray-600 hover:bg-gray-200 transition-colors">Batal</button>
-                <button onclick="confirmUpdate()" class="flex-1 py-3 bg-green-600 text-white font-bold rounded hover:bg-green-700 transition-colors shadow-lg">Konfirmasi</button>
+            <div class="flex gap-2.5 mt-4 pt-2 border-t border-slate-100">
+                <button type="button" onclick="closeModal()" class="flex-1 py-2.5 bg-slate-100 font-bold text-xs sm:text-sm rounded-xl text-slate-600 hover:bg-slate-200 transition-colors">Batal</button>
+                <button type="button" onclick="confirmUpdate()" class="flex-[1.5] py-2.5 bg-emerald-600 text-white font-bold text-xs sm:text-sm rounded-xl hover:bg-emerald-700 transition-colors shadow-md flex items-center justify-center gap-1.5">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    <span>Konfirmasi Selesai</span>
+                </button>
             </div>
         </div>
     </div>
 
-    <div id="toast" class="fixed bottom-5 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-full shadow-2xl opacity-0 transition-opacity duration-300 pointer-events-none text-sm z-50 no-print"></div>
+    <!-- Modal 2: Edit Catatan -->
+    <div id="modalEdit" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center z-[100] p-4 no-print">
+        <div class="bg-white p-6 rounded-2xl shadow-2xl w-full max-w-md modal-animate border border-slate-100 max-h-[90vh] overflow-y-auto scroll-custom">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold text-slate-900">Edit Catatan Barang</h3>
+                <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-sm">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Unit Kerja / KLN</label>
+                        <input type="text" id="editUnit" list="unitList" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Nama Pemohon</label>
+                        <input type="text" id="editPengambil" placeholder="Nama pemohon..." class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Tanggal Permintaan</label>
+                    <input type="date" id="editTgl" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Nama Barang</label>
+                    <input type="text" id="editNama" list="masterList" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Jumlah (QTY)</label>
+                        <input type="number" id="editQty" min="1" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Satuan</label>
+                        <select id="editSatuan" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="Pcs">Pcs</option>
+                            <option value="Pack">Pack</option>
+                            <option value="Box">Box</option>
+                            <option value="Rim">Rim</option>
+                            <option value="Lusin">Lusin</option>
+                            <option value="Botol">Botol</option>
+                            <option value="Roll">Roll</option>
+                            <option value="Set">Set</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Catatan</label>
+                    <input type="text" id="editCatatan" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <label class="inline-flex items-center gap-2 pt-1 cursor-pointer">
+                    <input type="checkbox" id="editUrgent" class="w-4 h-4 text-rose-600 rounded">
+                    <span class="text-xs font-bold text-rose-700">Tandai Mendesak (Urgent)</span>
+                </label>
+            </div>
+
+            <div class="flex gap-2.5 mt-6">
+                <button type="button" onclick="closeEditModal()" class="flex-1 py-2.5 bg-slate-100 font-bold text-sm rounded-xl text-slate-600 hover:bg-slate-200">Batal</button>
+                <button type="button" onclick="saveEditItem()" class="flex-1 py-2.5 bg-blue-600 text-white font-bold text-sm rounded-xl hover:bg-blue-700 shadow-md">Simpan Perubahan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 3: Konfirmasi Hapus (Custom Dialog) -->
+    <div id="modalConfirm" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center z-[110] p-4 no-print">
+        <div class="bg-white p-6 rounded-2xl shadow-2xl w-full max-w-sm modal-animate text-center border border-slate-100">
+            <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="trash-2" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">Hapus Data?</h3>
+            <p id="confirmMessage" class="text-xs text-slate-500 mt-1.5 leading-relaxed">Data yang dihapus tidak dapat dikembalikan.</p>
+            <div class="flex gap-2.5 mt-6">
+                <button type="button" onclick="closeConfirmModal()" class="flex-1 py-2.5 bg-slate-100 font-bold text-xs rounded-xl text-slate-600 hover:bg-slate-200">Batal</button>
+                <button id="btnConfirmAction" type="button" class="flex-1 py-2.5 bg-rose-600 text-white font-bold text-xs rounded-xl hover:bg-rose-700 shadow-md">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 4: Pratinjau & Salin Pesan WhatsApp -->
+    <div id="modalWA" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center z-[105] p-4 no-print">
+        <div class="bg-white p-6 rounded-2xl shadow-2xl w-full max-w-lg modal-animate border border-slate-100">
+            <div class="flex items-center justify-between mb-3 pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <div class="p-2 bg-emerald-100 text-emerald-700 rounded-xl">
+                        <i data-lucide="message-circle" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900">Info Daftar Barang Kosong</h3>
+                        <p id="waModalUnit" class="text-xs text-slate-500 font-semibold"></p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeWAModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">Format Pesan (Siap Salin / Kirim):</label>
+                <textarea id="waMessageBox" rows="9" readonly class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono text-slate-700 leading-relaxed focus:outline-none select-all scroll-custom"></textarea>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5 mt-5">
+                <button type="button" onclick="copyWAMessage()" class="flex-1 py-3 bg-slate-900 hover:bg-black text-white font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span>Salin Teks Pesan</span>
+                </button>
+                <button type="button" onclick="openWAWeb()" class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 shadow-sm">
+                    <i data-lucide="external-link" class="w-4 h-4"></i>
+                    <span>Buka WhatsApp Web</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 5: Lihat Bukti Pengambilan Digital -->
+    <div id="modalReceipt" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden flex items-center justify-center z-[108] p-4 no-print">
+        <div class="bg-white p-6 rounded-2xl shadow-2xl w-full max-w-md modal-animate border border-slate-100">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <div class="p-2 bg-emerald-100 text-emerald-700 rounded-xl">
+                        <i data-lucide="file-check-2" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900">Bukti Pengambilan Barang</h3>
+                        <p class="text-[11px] text-slate-500 font-medium">Koperasi BNI KCU Bandung</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeReceiptModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="receiptContent" class="my-4 p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5 text-xs">
+                <!-- Diisi otomatis via JS -->
+            </div>
+
+            <div class="flex gap-2.5">
+                <button type="button" onclick="copyReceiptText()" class="flex-1 py-2.5 bg-slate-900 hover:bg-black text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span>Salin Bukti WA</span>
+                </button>
+                <button type="button" onclick="closeReceiptModal()" class="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifikasi -->
+    <div id="toast" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl opacity-0 transition-all duration-300 pointer-events-none text-xs font-bold z-[120] flex items-center gap-2 no-print">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toastMsg">Berhasil!</span>
+    </div>
 
     <script>
-        document.getElementById('tglMaster').valueAsDate = new Date();
-        document.getElementById('tglUpdate').valueAsDate = new Date();
+        // Helper aman untuk memanggil Lucide Icons tanpa pernah melempar error
+        function refreshIcons() {
+            try {
+                if (typeof lucide !== 'undefined' && lucide && typeof lucide.createIcons === 'function') {
+                    lucide.createIcons();
+                }
+            } catch (_err) {
+                // Abaikan error rendering ikon agar aksi tombol tetap berjalan
+            }
+        }
 
-        let db = JSON.parse(localStorage.getItem('koperasi_v4')) || [];
-        let masterBarang = JSON.parse(localStorage.getItem('koperasi_master')) || [];
-        let masterUnit = JSON.parse(localStorage.getItem('koperasi_units')) || [];
+        // Helper aman untuk menyalin teks ke clipboard (modern Clipboard API + fallback)
+        function copyTextSafe(text, onSuccess) {
+            const val = String(text ?? '');
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && window.isSecureContext) {
+                navigator.clipboard.writeText(val).then(() => {
+                    if (typeof onSuccess === 'function') onSuccess();
+                }).catch(() => {
+                    fallbackCopyText(val, onSuccess);
+                });
+            } else {
+                fallbackCopyText(val, onSuccess);
+            }
+        }
+
+        function fallbackCopyText(val, onSuccess) {
+            try {
+                const temp = document.createElement('textarea');
+                temp.value = val;
+                temp.setAttribute('readonly', '');
+                temp.style.position = 'fixed';
+                temp.style.top = '-9999px';
+                temp.style.left = '-9999px';
+                document.body.appendChild(temp);
+                temp.focus();
+                temp.select();
+                temp.setSelectionRange(0, temp.value.length);
+                document.execCommand('copy');
+                document.body.removeChild(temp);
+            } catch (_err) {
+                // Tetap jalankan callback notifikasi agar pengguna mendapat umpan balik jelas
+            }
+            if (typeof onSuccess === 'function') onSuccess();
+        }
+
+        // Helper aman untuk parse penyimpanan JSON dari localStorage
+        function safeReadStorage(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (!raw) return fallback;
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed : fallback;
+            } catch (_err) {
+                return fallback;
+            }
+        }
+
+        // Helper pencocokan ID yang toleran terhadap angka, float, maupun string
+        function findItemIndexById(rawId) {
+            const targetStr = String(rawId ?? '').trim();
+            if (!targetStr) return -1;
+
+            let idx = db.findIndex(item => String(item.id) === targetStr);
+            if (idx !== -1) return idx;
+
+            const numVal = Number(targetStr);
+            if (!Number.isNaN(numVal)) {
+                idx = db.findIndex(item => Number(item.id) === numVal || Math.abs(Number(item.id) - numVal) < 1e-6);
+                if (idx !== -1) return idx;
+            }
+
+            return -1;
+        }
+
+        function findItemById(rawId) {
+            const idx = findItemIndexById(rawId);
+            return idx !== -1 ? db[idx] : null;
+        }
+
+        // Helper format tanggal aman (menghindari Invalid Date)
+        function formatDateSafe(val, options = { day: '2-digit', month: 'short', year: 'numeric' }, fallback = '-') {
+            if (!val) return fallback;
+            let d = new Date(val);
+            if (Number.isNaN(d.getTime()) && /^\d{4}-\d{2}-\d{2}$/.test(String(val).trim())) {
+                const [y, m, day] = String(val).trim().split('-').map(Number);
+                d = new Date(y, m - 1, day);
+            }
+            if (Number.isNaN(d.getTime())) return String(val);
+            return d.toLocaleDateString('id-ID', options);
+        }
+
+        // Inisialisasi tanggal hari ini pada input
+        const todayStr = new Date().toISOString().split('T')[0];
+        document.getElementById('tglMaster').value = todayStr;
+        document.getElementById('tglUpdate').value = todayStr;
+
+        // State Aplikasi (Tetap menggunakan key localStorage yang sama agar data lama Anda aman!)
+        let db = safeReadStorage('koperasi_v4', []);
+        let masterBarang = safeReadStorage('koperasi_master', []);
+        let masterUnit = safeReadStorage('koperasi_units', []);
         
         let stagingItems = [];
         let currentTab = 'pending';
+        let quickFilter = 'all';
         let activeEditId = null;
+        let currentPendingMaxQty = 0;
+        let bulkEditIds = [];
+        let selectedPendingIds = new Set();
 
         const chartColors = [
-            'bg-red-500', 'bg-blue-500', 'bg-green-500', 'bg-amber-500', 
-            'bg-purple-500', 'bg-pink-500', 'bg-indigo-500', 'bg-teal-500',
-            'bg-orange-500', 'bg-cyan-500'
+            'bg-rose-500', 'bg-blue-500', 'bg-emerald-500', 'bg-amber-500', 
+            'bg-purple-500', 'bg-pink-500', 'bg-indigo-500', 'bg-teal-500'
         ];
 
+        // Menghitung selisih hari dari tanggal input hingga hari ini
+        function getDaysWaiting(dateStr) {
+            if (!dateStr) return 0;
+            const inputDate = new Date(dateStr);
+            const today = new Date();
+            if (Number.isNaN(inputDate.getTime())) return 0;
+            inputDate.setHours(0,0,0,0);
+            today.setHours(0,0,0,0);
+            const diffTime = today - inputDate;
+            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+            return diffDays < 0 ? 0 : diffDays;
+        }
+
+        // Membuat badge informasi lama menunggu
+        function getAgingBadge(dateStr) {
+            const days = getDaysWaiting(dateStr);
+            if (days === 0) {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">Hari ini</span>`;
+            } else if (days <= 3) {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">${days} hari lalu</span>`;
+            } else if (days <= 7) {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">⏳ ${days} hari</span>`;
+            } else {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-300 animate-pulse">⚠️ ${days} hari!</span>`;
+            }
+        }
+
+        // Memperbarui Datalist Autocomplete & Dropdown Filter Unit
         function updateMasterDatalist() {
             const bList = document.getElementById('masterList');
             bList.innerHTML = '';
@@ -227,133 +730,867 @@
                 opt.value = unit;
                 uList.appendChild(opt);
             });
+
+            // Update dropdown filter unit di area pencarian
+            const filterSelect = document.getElementById('filterUnitSelect');
+            const currentVal = filterSelect.value;
+            const activeUnits = [...new Set(db.map(i => i.unit).filter(Boolean))].sort();
+            filterSelect.innerHTML = '<option value="">Semua Unit</option>';
+            activeUnits.forEach(u => {
+                const opt = document.createElement('option');
+                opt.value = u;
+                opt.textContent = u;
+                filterSelect.appendChild(opt);
+            });
+            filterSelect.value = currentVal;
         }
 
+        // Shortcut Enter pada input form
+        window.handleEnterKey = function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addItemToStaging();
+            }
+        };
+
+        // Tambah item ke daftar sementara (Staging)
         window.addItemToStaging = function() {
             const nama = document.getElementById('tempNama').value.trim();
-            const qty = parseInt(document.getElementById('tempQty').value);
+            const qty = parseInt(document.getElementById('tempQty').value, 10);
             const satuan = document.getElementById('tempSatuan').value;
+            const catatan = document.getElementById('tempCatatan').value.trim();
+            const urgent = document.getElementById('tempUrgent').checked;
 
-            if(!nama || isNaN(qty)) {
-                showToast("Lengkapi data!");
+            if(!nama || isNaN(qty) || qty <= 0) {
+                showToast("Isi nama barang & jumlah yang valid!", true);
+                document.getElementById('tempNama').focus();
                 return;
             }
 
-            if(!masterBarang.includes(nama)) {
+            // Simpan otomatis ke master barang jika belum ada
+            if(!masterBarang.some(b => String(b).toLowerCase() === nama.toLowerCase())) {
                 masterBarang.push(nama);
                 localStorage.setItem('koperasi_master', JSON.stringify(masterBarang));
                 updateMasterDatalist();
             }
 
-            stagingItems.push({ nama, qty, satuan, status: 'Belum Tersedia' });
+            stagingItems.push({ 
+                nama, 
+                qty, 
+                satuan, 
+                catatan, 
+                urgent, 
+                status: 'Belum Tersedia' 
+            });
+
+            // Reset field barang saja (Unit & Tanggal tetap agar mudah input banyak barang untuk 1 unit)
             document.getElementById('tempNama').value = '';
             document.getElementById('tempQty').value = '';
+            document.getElementById('tempCatatan').value = '';
+            document.getElementById('tempUrgent').checked = false;
             document.getElementById('tempNama').focus();
+            
             updateStagingUI();
-        }
+        };
 
         function updateStagingUI() {
             const container = document.getElementById('stagingArea');
             const btnSave = document.getElementById('btnSaveFinal');
+            
             container.classList.toggle('hidden', stagingItems.length === 0);
             btnSave.classList.toggle('hidden', stagingItems.length === 0);
-            container.innerHTML = '<p class="text-[10px] font-bold text-gray-400 uppercase">Siap Simpan:</p>';
+            
+            container.innerHTML = `<p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Siap Disimpan (${stagingItems.length} Item):</p>`;
+            
             stagingItems.forEach((item, idx) => {
                 const div = document.createElement('div');
-                div.className = "flex items-center justify-between bg-white p-2 rounded border border-red-100 text-xs shadow-sm";
-                div.innerHTML = `<span class="font-semibold text-red-700 uppercase">${item.nama} (${item.qty} ${item.satuan})</span>
-                                 <button onclick="removeItemFromStaging(${idx})" class="text-red-500 font-bold px-2 hover:bg-red-50 rounded">✕</button>`;
+                div.className = "flex items-center justify-between bg-white p-2.5 rounded-xl border border-slate-200 text-xs shadow-xs";
+                div.innerHTML = `
+                    <div class="pr-2">
+                        <div class="flex items-center gap-1.5">
+                            ${item.urgent ? '<span class="px-1.5 py-0.2 bg-rose-100 text-rose-700 text-[9px] font-extrabold rounded">URGENT</span>' : ''}
+                            <span class="font-bold text-slate-800 uppercase">${item.nama}</span>
+                            <span class="font-extrabold text-rose-600">(${item.qty} ${item.satuan})</span>
+                        </div>
+                        ${item.catatan ? `<p class="text-[11px] text-slate-500 italic mt-0.5">Catatan: ${item.catatan}</p>` : ''}
+                    </div>
+                    <button type="button" onclick="removeItemFromStaging(${idx})" title="Hapus dari daftar sementara" class="text-slate-400 hover:text-rose-600 p-1 rounded-lg hover:bg-rose-50 transition-colors">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                `;
                 container.appendChild(div);
             });
+            refreshIcons();
         }
 
         window.removeItemFromStaging = function(idx) {
             stagingItems.splice(idx, 1);
             updateStagingUI();
-        }
+        };
 
+        // Simpan seluruh daftar sementara ke database utama
         window.saveFinal = function() {
             const unit = document.getElementById('unitMaster').value.trim();
+            const pengambil = document.getElementById('pengambilMaster').value.trim();
             const tgl = document.getElementById('tglMaster').value;
-            if(!unit || !tgl) { showToast("Unit & Tanggal wajib!"); return; }
             
-            if(!masterUnit.includes(unit)) {
+            if(!unit || !tgl) { 
+                showToast("Unit Kerja & Tanggal wajib diisi!", true); 
+                document.getElementById('unitMaster').focus();
+                return; 
+            }
+            
+            if(!masterUnit.some(u => String(u).toLowerCase() === unit.toLowerCase())) {
                 masterUnit.push(unit);
                 localStorage.setItem('koperasi_units', JSON.stringify(masterUnit));
-                updateMasterDatalist();
             }
 
             stagingItems.forEach(item => {
-                db.unshift({ id: Date.now() + Math.random(), unit, tglInput: tgl, tglAmbil: null, ...item });
+                db.unshift({ 
+                    id: Date.now() + Math.random(), 
+                    unit, 
+                    pengambil,
+                    tglInput: tgl, 
+                    tglAmbil: null, 
+                    ...item 
+                });
             });
+
             stagingItems = [];
             saveToDisk();
+            updateMasterDatalist();
             updateStagingUI();
             renderData();
-            showToast("Berhasil disimpan!");
-        }
+            showToast("Catatan barang kosong berhasil disimpan!");
+        };
 
         function saveToDisk() {
-            localStorage.setItem('koperasi_v4', JSON.stringify(db));
+            try {
+                localStorage.setItem('koperasi_v4', JSON.stringify(db));
+            } catch (_err) {
+                showToast("Penyimpanan browser penuh, beberapa data mungkin tidak tersimpan.", true);
+            }
             updateStats();
         }
 
+        // Update KPI Cards & Badge
         function updateStats() {
-            const pending = db.filter(i => i.status === 'Belum Tersedia').length;
-            document.getElementById('countPending').innerText = pending;
+            const pendingList = db.filter(i => i.status === 'Belum Tersedia');
+            const doneList = db.filter(i => i.status === 'Tersedia');
+            const overdueCount = pendingList.filter(i => getDaysWaiting(i.tglInput) > 7).length;
+            const waitingUnitsCount = new Set(pendingList.map(i => String(i.unit || '').toLowerCase()).filter(Boolean)).size;
+
+            document.getElementById('statPendingItems').innerText = pendingList.length;
+            document.getElementById('badgeTabPending').innerText = pendingList.length;
+            document.getElementById('statOverdueItems').innerText = overdueCount;
+            document.getElementById('statWaitingUnits').innerText = waitingUnitsCount;
+            document.getElementById('statDoneItems').innerText = doneList.length;
         }
 
+        // Navigasi Tab
         window.switchTab = function(tab) {
             currentTab = tab;
-            document.getElementById('tabPending').className = tab === 'pending' ? 'px-6 py-2 font-bold text-sm border-b-2 border-red-600 text-red-600 transition-all' : 'px-6 py-2 font-bold text-sm text-gray-400 hover:text-gray-600 transition-all';
-            document.getElementById('tabDone').className = tab === 'done' ? 'px-6 py-2 font-bold text-sm border-b-2 border-green-600 text-green-600 transition-all' : 'px-6 py-2 font-bold text-sm text-gray-400 hover:text-gray-600 transition-all';
-            document.getElementById('tabRekap').className = tab === 'rekap' ? 'px-6 py-2 font-bold text-sm border-b-2 border-purple-600 text-purple-600 transition-all' : 'px-6 py-2 font-bold text-sm text-gray-400 hover:text-gray-600 transition-all';
+            if (tab !== 'pending') {
+                clearBulkSelection();
+            }
+            
+            const activeClass = "flex-1 py-2.5 px-4 rounded-xl font-bold text-xs md:text-sm bg-rose-600 text-white shadow-sm transition-all flex items-center justify-center gap-2";
+            const activeDoneClass = "flex-1 py-2.5 px-4 rounded-xl font-bold text-xs md:text-sm bg-emerald-600 text-white shadow-sm transition-all flex items-center justify-center gap-2";
+            const activeRekapClass = "flex-1 py-2.5 px-4 rounded-xl font-bold text-xs md:text-sm bg-slate-800 text-white shadow-sm transition-all flex items-center justify-center gap-2";
+            const inactiveClass = "flex-1 py-2.5 px-4 rounded-xl font-bold text-xs md:text-sm text-slate-500 hover:bg-slate-50 transition-all flex items-center justify-center gap-2";
+
+            document.getElementById('tabPending').className = tab === 'pending' ? activeClass : inactiveClass;
+            document.getElementById('tabDone').className = tab === 'done' ? activeDoneClass : inactiveClass;
+            document.getElementById('tabRekap').className = tab === 'rekap' ? activeRekapClass : inactiveClass;
+            
             document.getElementById('searchBarContainer').classList.toggle('hidden', tab === 'rekap');
+            document.getElementById('quickFilterChips').classList.toggle('hidden', tab !== 'pending');
+            
             renderData();
+        };
+
+        // Filter Cepat (Chips)
+        window.setQuickFilter = function(type) {
+            quickFilter = type;
+            ['all', 'urgent', 'overdue'].forEach(t => {
+                const el = document.getElementById(`chip-${t}`);
+                if (t === type) {
+                    el.className = "px-3 py-1 rounded-full font-bold bg-slate-800 text-white shrink-0 transition-colors flex items-center gap-1";
+                } else {
+                    el.className = "px-3 py-1 rounded-full font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition-colors flex items-center gap-1";
+                }
+            });
+            renderData();
+        };
+
+        window.clearSearch = function() {
+            document.getElementById('searchInput').value = '';
+            renderData();
+        };
+
+        // Fungsi Seleksi Banyak Barang Sekaligus (Bulk Selection)
+        window.toggleBulkSelect = function(id) {
+            const item = findItemById(id);
+            const key = item ? String(item.id) : String(id);
+            if (selectedPendingIds.has(key)) {
+                selectedPendingIds.delete(key);
+            } else {
+                selectedPendingIds.add(key);
+            }
+            updateBulkActionBar();
+        };
+
+        window.toggleSelectUnitItems = function(unit, date, checked) {
+            const matching = db.filter(i =>
+                i.status === 'Belum Tersedia' &&
+                String(i.unit) === String(unit) &&
+                String(i.tglInput) === String(date)
+            );
+            matching.forEach(item => {
+                const key = String(item.id);
+                if (checked) {
+                    selectedPendingIds.add(key);
+                } else {
+                    selectedPendingIds.delete(key);
+                }
+            });
+            renderData();
+        };
+
+        window.clearBulkSelection = function() {
+            selectedPendingIds.clear();
+            updateBulkActionBar();
+            if (currentTab === 'pending') {
+                renderData();
+            }
+        };
+
+        function updateBulkActionBar() {
+            const bar = document.getElementById('bulkActionBar');
+            const countEl = document.getElementById('bulkSelectedCount');
+            if (!bar || !countEl) return;
+
+            if (currentTab === 'pending' && selectedPendingIds.size > 0) {
+                countEl.innerText = selectedPendingIds.size;
+                bar.classList.remove('hidden');
+            } else {
+                bar.classList.add('hidden');
+            }
         }
 
+        // Buka Modal Konfirmasi untuk 1 Item (Tombol "Ada")
         window.openModalUpdate = function(id) {
-            const item = db.find(i => i.id === id);
-            if(!item) return;
-            activeEditId = id;
-            document.getElementById('modalBarangInfo').innerText = `${item.nama} - Permintaan: ${item.qty} ${item.satuan}`;
-            document.getElementById('qtyUpdate').value = item.qty;
+            const item = findItemById(id);
+            if (!item) {
+                showToast("Data barang tidak ditemukan.", true);
+                return;
+            }
+            activeEditId = item.id;
+            bulkEditIds = [item.id];
+            currentPendingMaxQty = parseInt(item.qty, 10) || 1;
+
+            document.getElementById('modalBarangInfo').innerText = `${item.unit} — ${item.nama} (Permintaan: ${currentPendingMaxQty} ${item.satuan})`;
+            const qtyInput = document.getElementById('qtyUpdate');
+            qtyInput.max = currentPendingMaxQty;
+            qtyInput.value = currentPendingMaxQty;
+            qtyInput.disabled = false;
+            document.getElementById('partialQtyBox').classList.remove('hidden');
+            document.getElementById('bulkQtyListBox').classList.add('hidden');
+            document.getElementById('partialQtyButtons').classList.remove('hidden');
+
+            const btnHalf = document.getElementById('btnSetHalf');
+            if (currentPendingMaxQty >= 2) {
+                btnHalf.classList.remove('hidden');
+                btnHalf.innerText = `Setengah (${Math.floor(currentPendingMaxQty / 2)})`;
+            } else {
+                btnHalf.classList.add('hidden');
+            }
+            document.getElementById('btnSetFull').innerText = `Semua (${currentPendingMaxQty})`;
+
             document.getElementById('modalSatuan').innerText = item.satuan;
+            document.getElementById('tglUpdate').value = todayStr;
+            document.getElementById('penerimaUpdate').value = item.pengambil || '';
             document.getElementById('modalUpdate').classList.remove('hidden');
-        }
+            refreshIcons();
+            updatePartialInfo();
+            setTimeout(initSignaturePad, 60);
+        };
+
+        window.setPartialQty = function(val) {
+            const qtyInput = document.getElementById('qtyUpdate');
+            const parsed = parseInt(val, 10);
+            const clamped = Math.max(1, Math.min(currentPendingMaxQty, isNaN(parsed) ? 1 : parsed));
+            qtyInput.value = clamped;
+            updatePartialInfo();
+        };
+
+        window.setPartialQtyHalf = function() {
+            if (currentPendingMaxQty >= 2) {
+                setPartialQty(Math.floor(currentPendingMaxQty / 2));
+            }
+        };
+
+        window.setPartialQtyFull = function() {
+            setPartialQty(currentPendingMaxQty);
+        };
+
+        window.updatePartialInfo = function() {
+            const infoEl = document.getElementById('partialInfoText');
+            const qtyInput = document.getElementById('qtyUpdate');
+            const satuan = document.getElementById('modalSatuan').innerText || '';
+            if (!infoEl || !qtyInput || !currentPendingMaxQty) return;
+
+            const rawVal = qtyInput.value.trim();
+            if (rawVal === '') {
+                infoEl.className = "text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 font-semibold mt-1.5 leading-snug";
+                infoEl.innerHTML = `Masukkan jumlah yang diambil (1 s/d ${currentPendingMaxQty} ${satuan}). Jika kurang dari permintaan, sisanya otomatis tetap di daftar <b>Masih Kosong</b>.`;
+                return;
+            }
+
+            const diambil = parseInt(rawVal, 10);
+            if (isNaN(diambil) || diambil <= 0) {
+                infoEl.className = "text-[10px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 font-bold mt-1.5 leading-snug";
+                infoEl.innerHTML = `Jumlah harus minimal 1 ${satuan} (maksimal ${currentPendingMaxQty} ${satuan}).`;
+                return;
+            }
+
+            if (diambil > currentPendingMaxQty) {
+                infoEl.className = "text-[10px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 font-bold mt-1.5 leading-snug";
+                infoEl.innerHTML = `Jumlah melebihi permintaan (${currentPendingMaxQty} ${satuan}).`;
+                return;
+            }
+
+            const sisa = currentPendingMaxQty - diambil;
+            if (sisa > 0) {
+                infoEl.className = "text-[10px] text-amber-900 bg-amber-100 border border-amber-300 rounded-lg px-2.5 py-1.5 font-bold mt-1.5 leading-snug";
+                infoEl.innerHTML = `⏳ Diambil <b>${diambil} ${satuan}</b> → Sisa <b>${sisa} ${satuan}</b> otomatis tetap di daftar <b>Masih Kosong</b>.`;
+            } else {
+                infoEl.className = "text-[10px] text-emerald-800 bg-emerald-100/70 border border-emerald-200 rounded-lg px-2.5 py-1.5 font-semibold mt-1.5 leading-snug";
+                infoEl.innerHTML = `✅ Seluruh permintaan (<b>${currentPendingMaxQty} ${satuan}</b>) ditandai selesai diambil.`;
+            }
+        };
+
+        // Buka Modal Konfirmasi untuk Banyak Item Sekaligus
+        window.openBulkModalUpdate = function() {
+            const items = db.filter(i => i.status === 'Belum Tersedia' && selectedPendingIds.has(String(i.id)));
+            if (items.length === 0) {
+                showToast("Pilih minimal 1 barang terlebih dahulu!", true);
+                return;
+            }
+            if (items.length === 1) {
+                openModalUpdate(items[0].id);
+                return;
+            }
+
+            activeEditId = null;
+            bulkEditIds = items.map(i => i.id);
+
+            const uniqueUnits = [...new Set(items.map(i => i.unit))];
+            const uniquePemohon = [...new Set(items.map(i => i.pengambil).filter(Boolean))];
+
+            document.getElementById('modalBarangInfo').innerText = `${items.length} Barang Terpilih (${uniqueUnits.join(', ')}) — Atur jumlah yang diambil per item`;
+            document.getElementById('partialQtyBox').classList.add('hidden');
+            document.getElementById('bulkQtyListBox').classList.remove('hidden');
+
+            const container = document.getElementById('bulkQtyItemsContainer');
+            container.innerHTML = items.map((item, idx) => {
+                const maxQty = parseInt(item.qty, 10) || 1;
+                const safeDomId = encodeURIComponent(String(item.id));
+                return `
+                    <div class="bg-white p-2 rounded-xl border border-emerald-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-slate-800 uppercase truncate">${idx + 1}. ${item.nama}</p>
+                            <p class="text-[10px] text-slate-500">
+                                Unit: <b>${item.unit}</b> • Diminta: <b>${maxQty} ${item.satuan}</b>
+                                <span id="bulkSisaInfo-${safeDomId}" class="ml-1 font-bold text-emerald-700"></span>
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <input
+                                type="number"
+                                id="bulkQtyInput-${safeDomId}"
+                                data-item-id="${item.id}"
+                                data-max-qty="${maxQty}"
+                                data-satuan="${item.satuan}"
+                                min="1"
+                                max="${maxQty}"
+                                value="${maxQty}"
+                                oninput="updateBulkItemRemaining('${safeDomId}')"
+                                onchange="updateBulkItemRemaining('${safeDomId}')"
+                                class="w-20 p-1.5 bg-slate-50 border border-emerald-300 rounded-lg font-extrabold text-xs text-center text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                            >
+                            <span class="text-[11px] font-bold text-slate-600 uppercase w-11">${item.satuan}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            items.forEach(item => updateBulkItemRemaining(encodeURIComponent(String(item.id))));
+
+            document.getElementById('tglUpdate').value = todayStr;
+            document.getElementById('penerimaUpdate').value = uniquePemohon.join(', ');
+            document.getElementById('modalUpdate').classList.remove('hidden');
+            refreshIcons();
+            setTimeout(initSignaturePad, 60);
+        };
+
+        window.updateBulkItemRemaining = function(itemId) {
+            const safeDomId = encodeURIComponent(String(itemId));
+            const input = document.getElementById(`bulkQtyInput-${safeDomId}`);
+            const sisaEl = document.getElementById(`bulkSisaInfo-${safeDomId}`);
+            if (!input || !sisaEl) return;
+
+            const maxQty = parseInt(input.dataset.maxQty, 10) || 1;
+            const satuan = input.dataset.satuan || '';
+            const raw = input.value.trim();
+
+            if (raw === '') {
+                sisaEl.className = "ml-1 font-bold text-amber-700";
+                sisaEl.innerText = `(isi 1-${maxQty})`;
+                return;
+            }
+
+            const diambil = parseInt(raw, 10);
+            if (isNaN(diambil) || diambil <= 0 || diambil > maxQty) {
+                sisaEl.className = "ml-1 font-bold text-rose-600";
+                sisaEl.innerText = `(tidak valid, maks ${maxQty})`;
+                return;
+            }
+
+            const sisa = maxQty - diambil;
+            if (sisa > 0) {
+                sisaEl.className = "ml-1 font-bold text-amber-700";
+                sisaEl.innerText = `• Sisa ${sisa} ${satuan} tetap kosong`;
+            } else {
+                sisaEl.className = "ml-1 font-bold text-emerald-700";
+                sisaEl.innerText = `• Selesai semua`;
+            }
+        };
+
+        window.setAllBulkToMax = function() {
+            bulkEditIds.forEach(id => {
+                const safeDomId = encodeURIComponent(String(id));
+                const input = document.getElementById(`bulkQtyInput-${safeDomId}`);
+                if (input) {
+                    input.value = input.dataset.maxQty;
+                    updateBulkItemRemaining(id);
+                }
+            });
+        };
 
         window.closeModal = function() {
             document.getElementById('modalUpdate').classList.add('hidden');
+            document.getElementById('partialQtyBox').classList.remove('hidden');
+            document.getElementById('bulkQtyListBox').classList.add('hidden');
+            document.getElementById('partialQtyButtons').classList.remove('hidden');
             activeEditId = null;
-        }
+            currentPendingMaxQty = 0;
+            bulkEditIds = [];
+        };
 
         window.confirmUpdate = function() {
             const tglAmbil = document.getElementById('tglUpdate').value;
-            const qtyTersedia = parseInt(document.getElementById('qtyUpdate').value);
-            const itemIndex = db.findIndex(i => i.id === activeEditId);
-            if (itemIndex === -1) return;
+            const penerima = document.getElementById('penerimaUpdate').value.trim();
+
+            if (!tglAmbil) {
+                showToast("Tanggal diambil wajib diisi!", true);
+                return;
+            }
+
+            let signatureData = null;
+            try {
+                if (hasSignature) {
+                    signatureData = document.getElementById('signatureCanvas').toDataURL('image/png');
+                }
+            } catch (_err) {
+                signatureData = null;
+            }
+
+            const konfirmasiCepat = document.getElementById('konfirmasiCepatUpdate').checked;
+            const waktuAmbil = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+            // Mode Konfirmasi Sekaligus (Multiple Items dengan pengaturan jumlah per item)
+            if (!activeEditId && bulkEditIds.length > 0) {
+                const plannedUpdates = [];
+
+                for (const targetId of bulkEditIds) {
+                    const item = findItemById(targetId);
+                    if (!item || item.status !== 'Belum Tersedia') continue;
+
+                    const safeDomId = encodeURIComponent(String(item.id));
+                    const input = document.getElementById(`bulkQtyInput-${safeDomId}`);
+                    const maxQty = parseInt(item.qty, 10) || 1;
+                    const qtyDiambil = input ? parseInt(input.value, 10) : maxQty;
+
+                    if (isNaN(qtyDiambil) || qtyDiambil <= 0 || qtyDiambil > maxQty) {
+                        showToast(`Jumlah untuk "${item.nama}" harus antara 1 s/d ${maxQty} ${item.satuan}!`, true);
+                        if (input) input.focus();
+                        return;
+                    }
+
+                    plannedUpdates.push({ item, qtyDiambil, maxQty });
+                }
+
+                if (plannedUpdates.length === 0) {
+                    showToast("Tidak ada item yang dapat diproses.", true);
+                    return;
+                }
+
+                let partialCount = 0;
+                plannedUpdates.forEach(({ item, qtyDiambil, maxQty }) => {
+                    if (qtyDiambil < maxQty) {
+                        const sisaQty = maxQty - qtyDiambil;
+                        db.push({
+                            ...item,
+                            id: Date.now() + Math.random(),
+                            qty: sisaQty,
+                            status: 'Belum Tersedia'
+                        });
+                        item.qty = qtyDiambil;
+                        partialCount++;
+                    }
+
+                    item.status = 'Tersedia';
+                    item.tglAmbil = tglAmbil;
+                    item.waktuAmbil = waktuAmbil;
+                    item.penerima = penerima || item.pengambil || '-';
+                    item.ttd = signatureData;
+                    item.konfirmasiCepat = konfirmasiCepat;
+                    selectedPendingIds.delete(String(item.id));
+                });
+
+                saveToDisk();
+                closeModal();
+                updateBulkActionBar();
+                renderData();
+                showToast(
+                    partialCount > 0
+                        ? `${plannedUpdates.length} barang diproses (${partialCount} item bersisa otomatis masuk daftar tunggu)!`
+                        : `${plannedUpdates.length} barang berhasil dikonfirmasi sekaligus!`
+                );
+                return;
+            }
+
+            // Mode Konfirmasi 1 Item
+            const qtyTersedia = parseInt(document.getElementById('qtyUpdate').value, 10);
+            const itemIndex = findItemIndexById(activeEditId);
+            if (itemIndex === -1) {
+                showToast("Data barang tidak ditemukan.", true);
+                return;
+            }
             const item = db[itemIndex];
 
-            if(!tglAmbil || isNaN(qtyTersedia) || qtyTersedia <= 0 || qtyTersedia > item.qty) { 
-                showToast("Data tidak valid!"); 
+            if(isNaN(qtyTersedia) || qtyTersedia <= 0 || qtyTersedia > item.qty) { 
+                showToast(`Jumlah harus antara 1 sampai ${item.qty}!`, true); 
                 return; 
             }
 
+            // Jika barang baru datang sebagian, sisa tetap di daftar pending
             if(qtyTersedia < item.qty) {
                 const sisaQty = item.qty - qtyTersedia;
-                db.push({ ...item, id: Date.now() + Math.random(), qty: sisaQty, status: 'Belum Tersedia' });
+                db.push({ 
+                    ...item, 
+                    id: Date.now() + Math.random(), 
+                    qty: sisaQty, 
+                    status: 'Belum Tersedia' 
+                });
                 item.qty = qtyTersedia;
             }
 
             item.status = 'Tersedia';
             item.tglAmbil = tglAmbil;
-            saveToDisk(); closeModal(); renderData();
-            showToast("Update Berhasil.");
+            item.waktuAmbil = waktuAmbil;
+            item.penerima = penerima || item.pengambil || '-';
+            item.ttd = signatureData;
+            item.konfirmasiCepat = konfirmasiCepat;
+            selectedPendingIds.delete(String(item.id));
+
+            saveToDisk(); 
+            closeModal(); 
+            updateBulkActionBar();
+            renderData();
+            showToast("Status diperbarui & bukti pengambilan tersimpan!");
+        };
+
+        // Pengaturan Canvas Tanda Tangan Digital
+        let hasSignature = false;
+        let isDrawing = false;
+
+        function initSignaturePad() {
+            const canvas = document.getElementById('signatureCanvas');
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = Math.max(240, Math.floor(rect.width || 360));
+            canvas.height = Math.max(70, Math.floor(rect.height || 80));
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = '#0f172a';
+            hasSignature = false;
+            isDrawing = false;
+            document.getElementById('sigPlaceholder').classList.remove('hidden');
+
+            const getPos = (e) => {
+                const r = canvas.getBoundingClientRect();
+                const touch = e.touches && e.touches[0] ? e.touches[0] : (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0] : null);
+                const clientX = touch ? touch.clientX : e.clientX;
+                const clientY = touch ? touch.clientY : e.clientY;
+                const scaleX = canvas.width / (r.width || canvas.width);
+                const scaleY = canvas.height / (r.height || canvas.height);
+                return { x: (clientX - r.left) * scaleX, y: (clientY - r.top) * scaleY };
+            };
+
+            const startDraw = (e) => {
+                isDrawing = true;
+                hasSignature = true;
+                document.getElementById('sigPlaceholder').classList.add('hidden');
+                const pos = getPos(e);
+                ctx.beginPath();
+                ctx.moveTo(pos.x, pos.y);
+            };
+
+            const draw = (e) => {
+                if (!isDrawing) return;
+                if (e.cancelable) e.preventDefault();
+                const pos = getPos(e);
+                ctx.lineTo(pos.x, pos.y);
+                ctx.stroke();
+            };
+
+            const endDraw = () => { isDrawing = false; };
+
+            canvas.onmousedown = startDraw;
+            canvas.onmousemove = draw;
+            canvas.onmouseup = endDraw;
+            canvas.onmouseleave = endDraw;
+
+            canvas.ontouchstart = startDraw;
+            canvas.ontouchmove = draw;
+            canvas.ontouchend = endDraw;
         }
 
+        window.clearSignature = function() {
+            const canvas = document.getElementById('signatureCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            hasSignature = false;
+            document.getElementById('sigPlaceholder').classList.remove('hidden');
+        };
+
+        // Modal Lihat Bukti Digital (Tombol "Bukti")
+        let currentReceiptText = '';
+        window.openReceiptModal = function(id) {
+            try {
+                const item = findItemById(id);
+                if (!item) {
+                    showToast("Data bukti pengambilan tidak ditemukan.", true);
+                    return;
+                }
+
+                const tglMintaFmt = formatDateSafe(item.tglInput, { day: '2-digit', month: 'long', year: 'numeric' }, '-');
+                const tglAmbilFmt = formatDateSafe(item.tglAmbil || item.tglInput, { day: '2-digit', month: 'long', year: 'numeric' }, 'Tercatat');
+                const penerima = item.penerima || item.pengambil || '-';
+                const statusBukti = item.ttd
+                    ? 'Terverifikasi Tanda Tangan Digital'
+                    : (item.konfirmasiCepat ? 'Terkonfirmasi Serah Terima (Tanpa Gambar TTD)' : 'Tercatat Tanpa Tanda Tangan');
+
+                currentReceiptText = `*BUKTI PENGAMBILAN BARANG KOPERASI*\n` +
+                    `BNI KCU Bandung\n\n` +
+                    `• Unit Kerja: *${item.unit || '-'}*\n` +
+                    `• Barang: *${String(item.nama || '').toUpperCase()} (${item.qty || 0} ${item.satuan || ''})*\n` +
+                    `• Tgl Permintaan: ${tglMintaFmt}\n` +
+                    `• Tgl Diambil: *${tglAmbilFmt}* ${item.waktuAmbil ? `pukul ${item.waktuAmbil}` : ''}\n` +
+                    `• Penerima: *${penerima}*\n` +
+                    `• Bukti: ✅ *${statusBukti}*\n\n` +
+                    `Terima kasih.`;
+
+                document.getElementById('receiptContent').innerHTML = `
+                    <div class="flex justify-between border-b border-slate-200 pb-2">
+                        <span class="text-slate-500">Unit Kerja / KLN</span>
+                        <span class="font-extrabold text-slate-800 uppercase">${item.unit || '-'}</span>
+                    </div>
+                    <div class="flex justify-between border-b border-slate-200 pb-2">
+                        <span class="text-slate-500">Nama Barang</span>
+                        <span class="font-extrabold text-slate-900 uppercase">${item.nama || '-'} (${item.qty || 0} ${item.satuan || ''})</span>
+                    </div>
+                    <div class="flex justify-between border-b border-slate-200 pb-2">
+                        <span class="text-slate-500">Tanggal Permintaan</span>
+                        <span class="font-semibold text-slate-700">${tglMintaFmt}</span>
+                    </div>
+                    <div class="flex justify-between border-b border-slate-200 pb-2">
+                        <span class="text-slate-500">Tanggal Pengambilan</span>
+                        <span class="font-bold text-emerald-700">${tglAmbilFmt} ${item.waktuAmbil ? `(${item.waktuAmbil})` : ''}</span>
+                    </div>
+                    <div class="flex justify-between border-b border-slate-200 pb-2">
+                        <span class="text-slate-500">Diterima Oleh</span>
+                        <span class="font-extrabold text-blue-700">${penerima}</span>
+                    </div>
+                    <div class="pt-1">
+                        <span class="text-slate-500 block mb-1.5">Bukti Serah Terima:</span>
+                        ${item.ttd ? `
+                            <div class="bg-white border border-slate-200 rounded-lg p-2 flex flex-col items-center">
+                                <img src="${item.ttd}" alt="TTD Penerima" class="max-h-24 object-contain">
+                                <span class="text-[10px] text-emerald-600 font-bold mt-1">✓ Terverifikasi Tanda Tangan Digital</span>
+                            </div>
+                        ` : item.konfirmasiCepat ? `
+                            <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-3 text-center">
+                                <span class="text-xs font-extrabold text-blue-800 block">✓ Terkonfirmasi Serah Terima</span>
+                                <span class="text-[11px] text-slate-600 block mt-0.5">Disetujui oleh <strong>${penerima}</strong> pada ${tglAmbilFmt}${item.waktuAmbil ? ` pukul ${item.waktuAmbil}` : ''}</span>
+                            </div>
+                        ` : `<p class="text-[11px] italic text-slate-400 bg-white p-2.5 rounded-lg border border-dashed border-slate-200 text-center">Tidak ada tanda tangan digital terlampir</p>`}
+                    </div>
+                `;
+
+                document.getElementById('modalReceipt').classList.remove('hidden');
+                refreshIcons();
+            } catch (_err) {
+                showToast("Gagal membuka bukti pengambilan.", true);
+            }
+        };
+
+        window.closeReceiptModal = function() {
+            document.getElementById('modalReceipt').classList.add('hidden');
+        };
+
+        window.copyReceiptText = function() {
+            copyTextSafe(currentReceiptText, () => {
+                showToast("Bukti serah terima disalin ke clipboard!");
+            });
+        };
+
+        // Modal Edit Item (Tombol "Edit")
+        window.openEditModal = function(id) {
+            const item = findItemById(id);
+            if(!item) {
+                showToast("Data barang untuk diedit tidak ditemukan.", true);
+                return;
+            }
+            activeEditId = item.id;
+            document.getElementById('editUnit').value = item.unit || '';
+            document.getElementById('editPengambil').value = item.pengambil || '';
+            document.getElementById('editTgl').value = item.tglInput || todayStr;
+            document.getElementById('editNama').value = item.nama || '';
+            document.getElementById('editQty').value = item.qty || 1;
+            document.getElementById('editSatuan').value = item.satuan || 'Pcs';
+            document.getElementById('editCatatan').value = item.catatan || '';
+            document.getElementById('editUrgent').checked = !!item.urgent;
+            document.getElementById('modalEdit').classList.remove('hidden');
+            refreshIcons();
+        };
+
+        window.closeEditModal = function() {
+            document.getElementById('modalEdit').classList.add('hidden');
+            activeEditId = null;
+        };
+
+        window.saveEditItem = function() {
+            const idx = findItemIndexById(activeEditId);
+            if(idx === -1) {
+                showToast("Data yang diedit tidak ditemukan.", true);
+                return;
+            }
+            const item = db[idx];
+
+            const unit = document.getElementById('editUnit').value.trim();
+            const pengambil = document.getElementById('editPengambil').value.trim();
+            const tgl = document.getElementById('editTgl').value;
+            const nama = document.getElementById('editNama').value.trim();
+            const qty = parseInt(document.getElementById('editQty').value, 10);
+            const satuan = document.getElementById('editSatuan').value;
+            const catatan = document.getElementById('editCatatan').value.trim();
+            const urgent = document.getElementById('editUrgent').checked;
+
+            if(!unit || !tgl || !nama || isNaN(qty) || qty <= 0) {
+                showToast("Lengkapi semua kolom wajib!", true);
+                return;
+            }
+
+            item.unit = unit;
+            item.pengambil = pengambil;
+            item.tglInput = tgl;
+            item.nama = nama;
+            item.qty = qty;
+            item.satuan = satuan;
+            item.catatan = catatan;
+            item.urgent = urgent;
+
+            saveToDisk();
+            updateMasterDatalist();
+            closeEditModal();
+            renderData();
+            showToast("Perubahan berhasil disimpan.");
+        };
+
+        // Fungsi Kirim / Salin Daftar Barang Belum Tersedia via WhatsApp (Tombol "Salin / Info WA")
+        window.shareToWhatsApp = function(unit, _date = null) {
+            const decodedUnit = decodeURIComponent(String(unit || ''));
+            const unitPendingItems = db.filter(i => i.status === 'Belum Tersedia' && String(i.unit) === decodedUnit);
+            
+            if (unitPendingItems.length === 0) {
+                showToast("Tidak ada daftar barang pending untuk unit ini.", true);
+                return;
+            }
+
+            const pemohonList = [...new Set(unitPendingItems.map(i => i.pengambil).filter(Boolean))];
+            const sapaanPemohon = pemohonList.length > 0 ? ` (PIC: ${pemohonList.join(', ')})` : '';
+
+            let pesan = `*INFO DAFTAR TUNGGU BARANG KOPERASI*\n`;
+            pesan += `BNI KCU Bandung\n\n`;
+            pesan += `Halo rekan *${decodedUnit}*${sapaanPemohon},\n`;
+            pesan += `Berikut adalah daftar permintaan barang yang *masih kosong / dalam proses pengadaan*:\n\n`;
+
+            unitPendingItems.forEach((item, idx) => {
+                const tglFmt = formatDateSafe(item.tglInput, { day: '2-digit', month: 'short', year: 'numeric' }, '-');
+                const urgentTag = item.urgent ? ' *[URGENT]*' : '';
+                const picTag = item.pengambil ? ` - _Pemohon: ${item.pengambil}_` : '';
+                const catTag = item.catatan ? ` (${item.catatan})` : '';
+                
+                pesan += `${idx + 1}. *${String(item.nama || '').toUpperCase()}* — *${item.qty} ${item.satuan}*${urgentTag}\n`;
+                pesan += `   📅 Tgl Minta: ${tglFmt}${picTag}${catTag}\n`;
+            });
+
+            pesan += `\nAkan segera kami kabari kembali apabila barang sudah tersedia. Terima kasih 🙏`;
+
+            document.getElementById('waModalUnit').innerText = `Unit Kerja: ${decodedUnit} (${unitPendingItems.length} item pending)`;
+            document.getElementById('waMessageBox').value = pesan;
+            document.getElementById('modalWA').classList.remove('hidden');
+            refreshIcons();
+        };
+
+        window.closeWAModal = function() {
+            document.getElementById('modalWA').classList.add('hidden');
+        };
+
+        window.copyWAMessage = function() {
+            const textarea = document.getElementById('waMessageBox');
+            const text = textarea ? textarea.value : '';
+            if (textarea) {
+                textarea.focus();
+                textarea.select();
+            }
+            copyTextSafe(text, () => {
+                showToast("Pesan berhasil disalin! Silakan tempel (Paste) di WA.");
+                closeWAModal();
+            });
+        };
+
+        window.openWAWeb = function() {
+            const pesan = document.getElementById('waMessageBox').value;
+            const waUrl = `https://wa.me/?text=${encodeURIComponent(pesan)}`;
+            window.open(waUrl, '_blank', 'noopener,noreferrer');
+        };
+
+        // Render Daftar Utama
         function renderData() {
             const container = document.getElementById('mainView');
-            const search = document.getElementById('searchInput').value.toLowerCase();
+            const searchInput = document.getElementById('searchInput');
+            const search = (searchInput ? searchInput.value : '').toLowerCase();
+            const unitFilter = document.getElementById('filterUnitSelect').value;
+            const sortBy = document.getElementById('sortSelect').value;
+
+            document.getElementById('clearSearchBtn').classList.toggle('hidden', search === '');
             container.innerHTML = '';
 
             if (currentTab === 'rekap') {
@@ -361,69 +1598,202 @@
                 return;
             }
 
+            // Filter data
             let filtered = db.filter(i => {
                 const matchesTab = currentTab === 'pending' ? i.status === 'Belum Tersedia' : i.status === 'Tersedia';
-                const matchesSearch = i.nama.toLowerCase().includes(search) || i.unit.toLowerCase().includes(search);
-                return matchesTab && matchesSearch;
+                const matchesSearch = String(i.nama || '').toLowerCase().includes(search) || 
+                                      String(i.unit || '').toLowerCase().includes(search) || 
+                                      (i.catatan && String(i.catatan).toLowerCase().includes(search));
+                const matchesUnit = unitFilter === '' || String(i.unit) === unitFilter;
+
+                let matchesChip = true;
+                if (currentTab === 'pending') {
+                    if (quickFilter === 'urgent') matchesChip = !!i.urgent;
+                    if (quickFilter === 'overdue') matchesChip = getDaysWaiting(i.tglInput) > 7;
+                }
+
+                return matchesTab && matchesSearch && matchesUnit && matchesChip;
             });
 
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center p-12 bg-white rounded-2xl border border-dashed border-slate-300">
+                        <div class="w-12 h-12 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="inbox" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-slate-600 font-bold text-sm">Tidak ada data yang ditemukan</p>
+                        <p class="text-slate-400 text-xs mt-1">Coba ubah kata kunci pencarian atau tambahkan catatan baru.</p>
+                    </div>`;
+                refreshIcons();
+                return;
+            }
+
+            // Kelompokkan berdasarkan Tanggal
             const groupedByDate = filtered.reduce((acc, obj) => {
-                const key = currentTab === 'pending' ? obj.tglInput : obj.tglAmbil;
+                const rawKey = currentTab === 'pending' ? obj.tglInput : (obj.tglAmbil || obj.tglInput);
+                const key = rawKey || todayStr;
                 if (!acc[key]) acc[key] = [];
                 acc[key].push(obj);
                 return acc;
             }, {});
 
-            const sortedDates = Object.keys(groupedByDate).sort((a, b) => new Date(b) - new Date(a));
-            if(sortedDates.length === 0) {
-                container.innerHTML = `<div class="text-center p-12 bg-white rounded-xl border border-dashed border-gray-300"><p class="text-gray-400 font-medium">Kosong.</p></div>`;
-                return;
-            }
+            // Urutkan Tanggal
+            const sortedDates = Object.keys(groupedByDate).sort((a, b) => {
+                if (sortBy === 'oldest') return new Date(a) - new Date(b);
+                return new Date(b) - new Date(a);
+            });
 
             sortedDates.forEach(date => {
-                const formattedDate = new Date(date).toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                const formattedDate = formatDateSafe(date, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }, date);
                 const dateBox = document.createElement('div');
-                dateBox.className = "mb-8";
-                dateBox.innerHTML = `<h3 class="text-sm font-bold text-gray-800 bg-gray-200 px-4 py-2 rounded-t-lg border-b border-gray-300 uppercase tracking-wide">📅 ${currentTab === 'pending' ? 'Tgl Minta' : 'Tgl Ambil'}: ${formattedDate}</h3>`;
+                dateBox.className = "bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden";
                 
+                const headerBg = currentTab === 'pending' ? 'bg-slate-800 text-white' : 'bg-emerald-800 text-white';
+                const labelTgl = currentTab === 'pending' ? 'Tgl Permintaan' : 'Tgl Pengambilan';
+
+                dateBox.innerHTML = `
+                    <div class="${headerBg} px-4 py-2.5 flex items-center justify-between">
+                        <div class="flex items-center gap-2 text-xs font-bold tracking-wide">
+                            <i data-lucide="calendar" class="w-4 h-4 opacity-80"></i>
+                            <span>${labelTgl}: ${formattedDate}</span>
+                        </div>
+                        <span class="text-[11px] bg-white/15 px-2.5 py-0.5 rounded-full font-semibold">
+                            ${groupedByDate[date].length} Item
+                        </span>
+                    </div>
+                `;
+                
+                // Kelompokkan per Unit di dalam tanggal tersebut
                 const units = groupedByDate[date].reduce((acc, obj) => {
-                    if (!acc[obj.unit]) acc[obj.unit] = [];
-                    acc[obj.unit].push(obj);
+                    const uKey = obj.unit || 'Tanpa Unit';
+                    if (!acc[uKey]) acc[uKey] = [];
+                    acc[uKey].push(obj);
                     return acc;
                 }, {});
 
-                const tableWrapper = document.createElement('div');
-                tableWrapper.className = "bg-white rounded-b-xl shadow-sm border border-gray-200 overflow-hidden";
+                const bodyWrapper = document.createElement('div');
+                bodyWrapper.className = "divide-y divide-slate-200";
 
                 Object.keys(units).sort().forEach(unit => {
+                    if (sortBy === 'urgent') {
+                        units[unit].sort((a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0));
+                    }
+
                     const section = document.createElement('div');
-                    section.className = "border-b border-gray-100 last:border-0";
+                    const allUnitChecked = currentTab === 'pending' && units[unit].every(it => selectedPendingIds.has(String(it.id)));
+                    const encUnit = encodeURIComponent(unit);
+                    const encDate = encodeURIComponent(date);
+
                     section.innerHTML = `
-                        <div class="bg-blue-50/50 px-4 py-2 border-b border-blue-100 flex justify-between items-center">
-                            <span class="text-xs font-bold text-blue-800 uppercase tracking-widest">UNIT: ${unit}</span>
-                            ${currentTab === 'done' ? `<button onclick="printUnitData('${date}', '${unit}')" class="bg-slate-800 text-white text-[10px] px-3 py-1 rounded font-bold hover:bg-black transition-all">CETAK PDF</button>` : ''}
+                        <div class="bg-slate-50 px-4 py-2.5 border-b border-slate-100 flex flex-wrap justify-between items-center gap-2">
+                            <div class="flex items-center gap-2.5">
+                                ${currentTab === 'pending' ? `
+                                    <input type="checkbox" ${allUnitChecked ? 'checked' : ''} data-action="toggle-unit" data-unit="${encUnit}" data-date="${encDate}" title="Pilih semua barang unit ini" class="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500 cursor-pointer">
+                                ` : `<span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>`}
+                                <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">${unit}</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                ${currentTab === 'pending' ? `
+                                    <button type="button" data-action="wa" data-unit="${encUnit}" data-date="${encDate}" title="Lihat, salin teks, atau kirim info barang kosong ke WA" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer">
+                                        <i data-lucide="copy" class="w-3.5 h-3.5 pointer-events-none"></i>
+                                        <span class="pointer-events-none">Salin / Info WA</span>
+                                    </button>
+                                ` : `
+                                    <button type="button" data-action="print-unit" data-unit="${encUnit}" data-date="${encDate}" class="bg-slate-800 hover:bg-black text-white text-[11px] px-3 py-1.5 rounded-lg font-bold transition-all flex items-center gap-1.5 cursor-pointer">
+                                        <i data-lucide="printer" class="w-3.5 h-3.5 pointer-events-none"></i>
+                                        <span class="pointer-events-none">Cetak Bukti Ambil</span>
+                                    </button>
+                                `}
+                            </div>
                         </div>
-                        <table class="w-full text-left text-sm text-gray-700">
-                            <tbody class="divide-y divide-gray-50">
-                                ${units[unit].map(item => `
-                                    <tr class="${currentTab === 'pending' ? 'row-pending' : ''}">
-                                        <td class="p-3 pl-6 uppercase font-medium">${item.nama}</td>
-                                        <td class="p-3 text-center w-32 font-bold">${item.qty} <span class="text-[10px] text-gray-400 uppercase">${item.satuan}</span></td>
-                                        <td class="p-3 text-right w-32 pr-4">
-                                            ${currentTab === 'pending' ? `<button onclick="openModalUpdate(${item.id})" class="bg-green-600 text-white text-[10px] font-bold px-3 py-1.5 rounded hover:bg-green-700 shadow-md">SELESAI</button>` : `<button onclick="deleteItem(${item.id})" class="text-gray-300 hover:text-red-500 transition-colors">Hapus</button>`}
-                                        </td>
-                                    </tr>
-                                `).join('')}
-                            </tbody>
-                        </table>`;
-                    tableWrapper.appendChild(section);
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <tbody class="divide-y divide-slate-100">
+                                    ${units[unit].map(item => {
+                                        const isChecked = selectedPendingIds.has(String(item.id));
+                                        const encId = encodeURIComponent(String(item.id));
+                                        return `
+                                        <tr class="${currentTab === 'pending' ? (isChecked ? 'bg-emerald-50/70' : 'row-pending') : 'hover:bg-slate-50'}">
+                                            <td class="p-3.5 pl-4">
+                                                <div class="flex items-start gap-2.5">
+                                                    ${currentTab === 'pending' ? `
+                                                        <input type="checkbox" ${isChecked ? 'checked' : ''} data-action="select-item" data-item-id="${encId}" class="mt-1 w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500 cursor-pointer shrink-0">
+                                                    ` : ''}
+                                                    <div>
+                                                        <div class="flex flex-wrap items-center gap-1.5">
+                                                            ${item.urgent ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-extrabold tracking-wider"><i data-lucide="flame" class="w-2.5 h-2.5"></i> URGENT</span>` : ''}
+                                                            <span class="uppercase font-bold text-slate-800">${item.nama}</span>
+                                                            ${currentTab === 'pending' ? getAgingBadge(item.tglInput) : ''}
+                                                        </div>
+                                                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
+                                                            ${item.pengambil ? `<p class="text-xs font-semibold text-blue-700 flex items-center gap-1"><i data-lucide="user" class="w-3 h-3"></i> Pemohon: ${item.pengambil}</p>` : ''}
+                                                            ${item.catatan ? `<p class="text-xs text-slate-500 flex items-center gap-1"><i data-lucide="message-square" class="w-3 h-3 text-slate-400"></i> ${item.catatan}</p>` : ''}
+                                                        </div>
+                                                        ${currentTab === 'done' ? `
+                                                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[11px]">
+                                                                <span class="text-slate-400">Diminta: ${formatDateSafe(item.tglInput, { day: '2-digit', month: '2-digit', year: 'numeric' }, '-')}</span>
+                                                                ${item.penerima ? `<span class="text-emerald-700 font-bold flex items-center gap-1"><i data-lucide="user-check" class="w-3 h-3"></i> Diambil: ${item.penerima}</span>` : ''}
+                                                                ${item.ttd ? `<span class="px-1.5 py-0.2 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded font-bold text-[10px]">✓ Ada TTD</span>` : (item.konfirmasiCepat ? `<span class="px-1.5 py-0.2 bg-blue-50 text-blue-700 border border-blue-200 rounded font-bold text-[10px]">✓ Terkonfirmasi</span>` : '')}
+                                                            </div>
+                                                        ` : ''}
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="p-3.5 text-center w-28 whitespace-nowrap">
+                                                <span class="inline-block bg-slate-100 px-2.5 py-1 rounded-lg font-extrabold text-slate-800 text-xs">
+                                                    ${item.qty} <span class="text-[10px] text-slate-500 uppercase font-bold">${item.satuan}</span>
+                                                </span>
+                                            </td>
+                                            <td class="p-3.5 text-right w-40 pr-4 whitespace-nowrap">
+                                                <div class="flex items-center justify-end gap-1.5">
+                                                    ${currentTab === 'pending' ? `
+                                                        <button type="button" data-action="edit" data-item-id="${encId}" title="Edit catatan" class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer">
+                                                            <i data-lucide="pencil" class="w-4 h-4 pointer-events-none"></i>
+                                                        </button>
+                                                        <button type="button" data-action="delete" data-item-id="${encId}" title="Hapus catatan" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer">
+                                                            <i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i>
+                                                        </button>
+                                                        <button type="button" data-action="ada" data-item-id="${encId}" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-xs transition-all flex items-center gap-1 cursor-pointer">
+                                                            <i data-lucide="check" class="w-3.5 h-3.5 pointer-events-none"></i>
+                                                            <span class="pointer-events-none">Ada</span>
+                                                        </button>
+                                                    ` : `
+                                                        <button type="button" data-action="receipt" data-item-id="${encId}" title="Lihat Bukti Pengambilan & TTD" class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1 cursor-pointer">
+                                                            <i data-lucide="file-check-2" class="w-3.5 h-3.5 pointer-events-none"></i>
+                                                            <span class="pointer-events-none">Bukti</span>
+                                                        </button>
+                                                        <button type="button" data-action="delete-done" data-item-id="${encId}" title="Hapus riwayat" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer">
+                                                            <i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i>
+                                                        </button>
+                                                    `}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>`;
+                    bodyWrapper.appendChild(section);
                 });
-                dateBox.appendChild(tableWrapper);
+
+                dateBox.appendChild(bodyWrapper);
                 container.appendChild(dateBox);
             });
+
+            updateBulkActionBar();
+            refreshIcons();
         }
 
+        // Render Tab Rekap & Master Data
         function renderRekap(container) {
+            const pendingSummary = db.filter(i => i.status === 'Belum Tersedia').reduce((acc, obj) => {
+                const key = `${String(obj.nama || '').toUpperCase()} (${obj.satuan})`;
+                acc[key] = (acc[key] || 0) + (parseInt(obj.qty, 10) || 0);
+                return acc;
+            }, {});
+            const sortedPendingSummary = Object.entries(pendingSummary).sort((a, b) => b[1] - a[1]);
+
             const statsBarang = db.reduce((acc, obj) => {
                 acc[obj.nama] = (acc[obj.nama] || 0) + 1;
                 return acc;
@@ -437,21 +1807,52 @@
 
             let html = `
                 <div class="space-y-6">
-                    <!-- Grafik Berwarna -->
-                    <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
-                        <h2 class="text-lg font-bold text-purple-700 mb-6 flex items-center gap-2">📊 Statistik Barang Sering Kosong</h2>
+                    <!-- Ringkasan Belanja / Kebutuhan Barang Pending Saat Ini -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-rose-200">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+                            <div>
+                                <h2 class="text-base font-extrabold text-rose-700 flex items-center gap-2">
+                                    <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                                    <span>Rekap Total Kebutuhan Barang (Masih Kosong)</span>
+                                </h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Total akumulasi barang dari seluruh unit yang perlu segera diadakan.</p>
+                            </div>
+                            <button type="button" onclick="printPendingSummary()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 self-start">
+                                <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak Rekap Belanja
+                            </button>
+                        </div>
+
+                        ${sortedPendingSummary.length === 0 ? 
+                            '<p class="text-center text-slate-400 text-xs py-6 italic">Semua kebutuhan barang sudah terpenuhi!</p>' : 
+                            `<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                                ${sortedPendingSummary.map(([label, totalQty]) => `
+                                    <div class="flex items-center justify-between p-3 bg-rose-50/60 border border-rose-100 rounded-xl text-xs">
+                                        <span class="font-bold text-slate-800">${label}</span>
+                                        <span class="font-extrabold text-rose-700 bg-white px-2.5 py-1 rounded-lg border border-rose-200">${totalQty}</span>
+                                    </div>
+                                `).join('')}
+                            </div>`
+                        }
+                    </div>
+
+                    <!-- Grafik Barang Sering Kosong -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200/80">
+                        <h2 class="text-base font-extrabold text-slate-800 mb-5 flex items-center gap-2">
+                            <i data-lucide="trending-up" class="w-5 h-5 text-purple-600"></i>
+                            <span>Top 10 Barang Paling Sering Kosong</span>
+                        </h2>
                         <div class="space-y-4">
-                            ${sortedStats.length === 0 ? '<p class="text-center text-gray-400 italic">Belum ada data statistik.</p>' : 
+                            ${sortedStats.length === 0 ? '<p class="text-center text-slate-400 text-xs italic py-4">Belum ada data riwayat.</p>' : 
                             sortedStats.slice(0, 10).map(([nama, jumlah], index) => {
                                 const barWidth = (jumlah / sortedStats[0][1]) * 100;
                                 const colorClass = chartColors[index % chartColors.length];
                                 return `
                                 <div>
                                     <div class="flex justify-between items-end mb-1">
-                                        <span class="text-xs font-bold uppercase text-gray-600">${nama}</span>
-                                        <span class="text-[10px] font-bold text-gray-400">${jumlah}x Terjadi</span>
+                                        <span class="text-xs font-bold uppercase text-slate-700">${nama}</span>
+                                        <span class="text-[11px] font-bold text-slate-500">${jumlah}x tercatat</span>
                                     </div>
-                                    <div class="w-full bg-gray-100 rounded-full h-3 overflow-hidden shadow-inner">
+                                    <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
                                         <div class="${colorClass} h-full rounded-full transition-all duration-700" style="width: ${barWidth}%"></div>
                                     </div>
                                 </div>`;
@@ -459,40 +1860,45 @@
                         </div>
                     </div>
 
+                    <!-- Master Data Barang & Unit -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
-                            <h3 class="text-sm font-bold text-gray-700 mb-4 flex justify-between items-center border-b pb-2">
-                                📦 MASTER NAMA BARANG
-                                <span class="text-[10px] bg-gray-100 px-2 py-1 rounded text-gray-400">${masterBarang.length} Item Tersimpan</span>
+                        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+                            <h3 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-3 flex justify-between items-center border-b pb-2.5">
+                                <span>📦 Master Nama Barang</span>
+                                <span class="text-[10px] bg-slate-100 px-2 py-0.5 rounded-full text-slate-500">${masterBarang.length} Item</span>
                             </h3>
                             <div class="max-h-60 overflow-y-auto scroll-custom space-y-1">
-                                ${masterBarang.length === 0 ? '<p class="text-[10px] text-gray-400 italic text-center py-4">Data masih kosong.</p>' : 
+                                ${masterBarang.length === 0 ? '<p class="text-xs text-slate-400 italic text-center py-4">Data master kosong.</p>' : 
                                 [...new Set(masterBarang)].sort().map(item => `
-                                    <div class="flex items-center justify-between p-2 hover:bg-gray-50 rounded text-xs border border-transparent hover:border-gray-200 group">
-                                        <div class="flex flex-col">
-                                            <span class="uppercase font-bold text-gray-800">${item}</span>
-                                            <span class="text-[9px] text-gray-400 uppercase">Total Entri: ${statsBarang[item] || 0}</span>
+                                    <div class="flex items-center justify-between p-2 hover:bg-slate-50 rounded-xl text-xs group">
+                                        <div>
+                                            <span class="uppercase font-bold text-slate-800">${item}</span>
+                                            <span class="text-[10px] text-slate-400 block">Riwayat: ${statsBarang[item] || 0}x</span>
                                         </div>
-                                        <button onclick="removeMasterItem('barang', '${item}')" class="text-gray-300 group-hover:text-red-500 px-2">✕</button>
+                                        <button type="button" onclick="removeMasterItem('barang', '${encodeURIComponent(String(item))}')" class="text-slate-300 hover:text-rose-600 p-1 rounded">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        </button>
                                     </div>
                                 `).join('')}
                             </div>
                         </div>
 
-                        <div class="bg-white p-6 rounded-xl shadow-md border border-gray-200">
-                            <h3 class="text-sm font-bold text-gray-700 mb-4 flex justify-between items-center border-b pb-2">
-                                🏢 MASTER UNIT KERJA
-                                <span class="text-[10px] bg-gray-100 px-2 py-1 rounded text-gray-400">${masterUnit.length} Unit Tersimpan</span>
+                        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+                            <h3 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-3 flex justify-between items-center border-b pb-2.5">
+                                <span>🏢 Master Unit Kerja / KLN</span>
+                                <span class="text-[10px] bg-slate-100 px-2 py-0.5 rounded-full text-slate-500">${masterUnit.length} Unit</span>
                             </h3>
                             <div class="max-h-60 overflow-y-auto scroll-custom space-y-1">
-                                ${masterUnit.length === 0 ? '<p class="text-[10px] text-gray-400 italic text-center py-4">Data masih kosong.</p>' : 
+                                ${masterUnit.length === 0 ? '<p class="text-xs text-slate-400 italic text-center py-4">Data master kosong.</p>' : 
                                 [...new Set(masterUnit)].sort().map(unit => `
-                                    <div class="flex items-center justify-between p-2 hover:bg-gray-50 rounded text-xs border border-transparent hover:border-gray-200 group">
-                                        <div class="flex flex-col">
-                                            <span class="uppercase font-bold text-gray-800">${unit}</span>
-                                            <span class="text-[9px] text-gray-400 uppercase">Total Permintaan: ${statsUnit[unit] || 0}</span>
+                                    <div class="flex items-center justify-between p-2 hover:bg-slate-50 rounded-xl text-xs group">
+                                        <div>
+                                            <span class="uppercase font-bold text-slate-800">${unit}</span>
+                                            <span class="text-[10px] text-slate-400 block">Permintaan: ${statsUnit[unit] || 0}x</span>
                                         </div>
-                                        <button onclick="removeMasterItem('unit', '${unit}')" class="text-gray-300 group-hover:text-red-500 px-2">✕</button>
+                                        <button type="button" onclick="removeMasterItem('unit', '${encodeURIComponent(String(unit))}')" class="text-slate-300 hover:text-rose-600 p-1 rounded">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        </button>
                                     </div>
                                 `).join('')}
                             </div>
@@ -500,103 +1906,202 @@
                     </div>
                 </div>`;
             container.innerHTML = html;
-            lucide.createIcons(); // Inisialisasi ulang icon pada tab rekap
+            refreshIcons();
         }
+
+        // Modal Konfirmasi Hapus Custom
+        function showConfirmModal(message, onConfirm) {
+            document.getElementById('confirmMessage').innerText = message;
+            const btn = document.getElementById('btnConfirmAction');
+            btn.onclick = () => {
+                onConfirm();
+                closeConfirmModal();
+            };
+            document.getElementById('modalConfirm').classList.remove('hidden');
+            refreshIcons();
+        }
+
+        window.closeConfirmModal = function() {
+            document.getElementById('modalConfirm').classList.add('hidden');
+        };
 
         window.removeMasterItem = function(type, value) {
-            if(!confirm(`Hapus "${value}" dari daftar Master?`)) return;
-            
-            if(type === 'barang') {
-                masterBarang = masterBarang.filter(v => v !== value);
-                localStorage.setItem('koperasi_master', JSON.stringify(masterBarang));
-            } else {
-                masterUnit = masterUnit.filter(v => v !== value);
-                localStorage.setItem('koperasi_units', JSON.stringify(masterUnit));
-            }
-            updateMasterDatalist();
-            renderData();
-            showToast("Master Data dihapus.");
-        }
+            const decodedValue = decodeURIComponent(String(value ?? ''));
+            showConfirmModal(`Hapus "${decodedValue}" dari daftar saran otomatis (Master Data)?`, () => {
+                if(type === 'barang') {
+                    masterBarang = masterBarang.filter(v => String(v) !== decodedValue);
+                    localStorage.setItem('koperasi_master', JSON.stringify(masterBarang));
+                } else {
+                    masterUnit = masterUnit.filter(v => String(v) !== decodedValue);
+                    localStorage.setItem('koperasi_units', JSON.stringify(masterUnit));
+                }
+                updateMasterDatalist();
+                renderData();
+                showToast("Master data dihapus.");
+            });
+        };
 
+        // Fungsi Hapus Item (Tombol "Hapus" di tab Pending & Done)
+        window.deleteItem = function(id) {
+            const targetItem = findItemById(id);
+            if (!targetItem) {
+                showToast("Data yang akan dihapus tidak ditemukan.", true);
+                return;
+            }
+            const targetId = targetItem.id;
+            showConfirmModal(`Hapus catatan "${String(targetItem.nama || '').toUpperCase()}" (${targetItem.unit}) dari arsip?`, () => {
+                db = db.filter(i => i.id !== targetId); 
+                selectedPendingIds.delete(String(targetId));
+                saveToDisk(); 
+                updateBulkActionBar();
+                renderData(); 
+                showToast("Catatan berhasil dihapus.");
+            });
+        };
+
+        // Cetak Bukti Pengambilan per Unit
         window.printUnitData = function(date, unit) {
-            const filtered = db.filter(i => i.tglAmbil === date && i.unit === unit && i.status === 'Tersedia');
+            const decodedDate = decodeURIComponent(String(date ?? ''));
+            const decodedUnit = decodeURIComponent(String(unit ?? ''));
+            const filtered = db.filter(i => String(i.tglAmbil || i.tglInput) === decodedDate && String(i.unit) === decodedUnit && i.status === 'Tersedia');
             const printArea = document.getElementById('printArea');
-            const formattedDate = new Date(date).toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            const formattedDate = formatDateSafe(decodedDate, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }, decodedDate);
             
-            let html = `
+            printArea.innerHTML = `
                 <div style="text-align:center; margin-bottom: 20px; font-family: sans-serif;">
-                    <h2 style="margin:0; text-transform:uppercase; font-size: 18px;">RIWAYAT PENGAMBILAN BARANG</h2>
-                    <p style="margin:5px 0; font-size: 12px;">Unit Kerja: <strong>${unit}</strong> | Tanggal: <strong>${formattedDate}</strong></p>
+                    <h2 style="margin:0; text-transform:uppercase; font-size: 16px;">BUKTI PENGAMBILAN BARANG KOPERASI</h2>
+                    <p style="margin:4px 0; font-size: 12px;">BNI KCU BANDUNG</p>
+                    <hr style="margin: 10px 0; border: 0; border-top: 1px solid #333;">
+                    <p style="margin:5px 0; font-size: 12px;">Unit Kerja / KLN: <strong>${decodedUnit}</strong> &nbsp;|&nbsp; Tanggal Ambil: <strong>${formattedDate}</strong></p>
                 </div>
                 <table>
                     <thead>
                         <tr>
                             <th width="40" style="text-align:center;">NO</th>
                             <th>NAMA BARANG</th>
-                            <th width="80" style="text-align:center;">QTY</th>
-                            <th width="100" style="text-align:center;">SATUAN</th>
-                            <th width="120" style="text-align:center;">PARAF</th>
+                            <th>CATATAN</th>
+                            <th width="70" style="text-align:center;">QTY</th>
+                            <th width="90" style="text-align:center;">SATUAN</th>
+                            <th width="110" style="text-align:center;">PARAF</th>
                         </tr>
                     </thead>
                     <tbody>
                         ${filtered.map((item, idx) => `
                             <tr>
                                 <td style="text-align:center;">${idx + 1}</td>
-                                <td style="text-transform:uppercase;">${item.nama}</td>
-                                <td style="text-align:center;">${item.qty}</td>
+                                <td style="text-transform:uppercase; font-weight:bold;">${item.nama}</td>
+                                <td>${item.catatan || '-'} ${item.penerima ? `<br><small>Penerima: ${item.penerima}</small>` : ''}</td>
+                                <td style="text-align:center; font-weight:bold;">${item.qty}</td>
                                 <td style="text-align:center; text-transform:uppercase;">${item.satuan}</td>
-                                <td style="height:40px;"></td>
+                                <td style="height:42px; text-align:center;">
+                                    ${item.ttd ? `<img src="${item.ttd}" style="max-height:36px; margin:0 auto;">` : ''}
+                                </td>
                             </tr>
                         `).join('')}
                     </tbody>
                 </table>
-                <div style="margin-top: 30px; display: flex; justify-content: space-between; font-family: sans-serif; font-size: 12px;">
+                <div style="margin-top: 35px; display: flex; justify-content: space-between; font-family: sans-serif; font-size: 12px;">
                     <div style="text-align:center; width: 200px;">
-                        <p>Petugas Koperasi</p>
+                        <p>Petugas Koperasi,</p>
                         <br><br><br>
-                        <p>( ........................ )</p>
+                        <p>( ........................................ )</p>
                     </div>
                     <div style="text-align:center; width: 200px;">
-                        <p>Penerima Barang</p>
+                        <p>Penerima Barang,</p>
                         <br><br><br>
-                        <p>( ........................ )</p>
+                        <p>( ........................................ )</p>
                     </div>
                 </div>
             `;
-            printArea.innerHTML = html;
             window.print();
-        }
+        };
 
-        window.deleteItem = function(id) {
-            if(confirm("Hapus data dari arsip?")) { 
-                db = db.filter(i => i.id !== id); 
-                saveToDisk(); 
-                renderData(); 
+        // Cetak Daftar Belanja / Barang Pending
+        window.printPendingSummary = function() {
+            const pendingItems = db.filter(i => i.status === 'Belum Tersedia');
+            if (pendingItems.length === 0) {
+                showToast("Tidak ada barang pending untuk dicetak!", true);
+                return;
             }
-        }
+
+            const printArea = document.getElementById('printArea');
+            const todayFormatted = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+            const summary = pendingItems.reduce((acc, item) => {
+                const key = `${String(item.nama || '').toUpperCase()}|${item.satuan}`;
+                if (!acc[key]) {
+                    acc[key] = { nama: item.nama, satuan: item.satuan, totalQty: 0, units: [] };
+                }
+                acc[key].totalQty += (parseInt(item.qty, 10) || 0);
+                acc[key].units.push(`${item.unit} (${item.qty})`);
+                return acc;
+            }, {});
+
+            const summaryList = Object.values(summary).sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
+
+            printArea.innerHTML = `
+                <div style="text-align:center; margin-bottom: 20px; font-family: sans-serif;">
+                    <h2 style="margin:0; text-transform:uppercase; font-size: 16px;">DAFTAR PENGADAAN / ORDER BARANG KOSONG</h2>
+                    <p style="margin:4px 0; font-size: 12px;">Koperasi BNI KCU Bandung — Dicetak pada: ${todayFormatted}</p>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th width="40" style="text-align:center;">NO</th>
+                            <th>NAMA BARANG</th>
+                            <th width="80" style="text-align:center;">TOTAL QTY</th>
+                            <th width="90" style="text-align:center;">SATUAN</th>
+                            <th>RINCIAN PERMINTAAN UNIT</th>
+                            <th width="70" style="text-align:center;">CEK</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${summaryList.map((item, idx) => `
+                            <tr>
+                                <td style="text-align:center;">${idx + 1}</td>
+                                <td style="text-transform:uppercase; font-weight:bold;">${item.nama}</td>
+                                <td style="text-align:center; font-weight:bold; font-size:14px;">${item.totalQty}</td>
+                                <td style="text-align:center; text-transform:uppercase;">${item.satuan}</td>
+                                <td style="font-size:11px;">${item.units.join(', ')}</td>
+                                <td style="text-align:center;">☐</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+            window.print();
+        };
 
         window.resetFullForm = function() {
             document.getElementById('unitMaster').value = '';
+            document.getElementById('pengambilMaster').value = '';
+            document.getElementById('tempNama').value = '';
+            document.getElementById('tempQty').value = '';
+            document.getElementById('tempCatatan').value = '';
+            document.getElementById('tempUrgent').checked = false;
             stagingItems = []; 
             updateStagingUI();
-            showToast("Input dibersihkan.");
-        }
+            showToast("Form input dibersihkan.");
+        };
 
         window.exportData = function() {
-            const dataStr = JSON.stringify({ db, masterBarang, masterUnit });
+            const dataStr = JSON.stringify({ db, masterBarang, masterUnit }, null, 2);
             const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
             const link = document.createElement('a');
             link.href = dataUri;
-            link.download = 'backup_koperasi_' + new Date().toISOString().slice(0,10) + '.json';
+            link.download = 'backup_barang_kosong_' + new Date().toISOString().slice(0,10) + '.json';
             link.click();
-            showToast("Backup diunduh.");
-        }
+            showToast("File backup berhasil diunduh.");
+        };
 
         window.importData = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
             const reader = new FileReader();
             reader.onload = function(e) {
                 try {
                     const imp = JSON.parse(e.target.result);
+                    if (!Array.isArray(imp.db)) throw new Error("Format tidak valid");
                     db = imp.db || [];
                     masterBarang = imp.masterBarang || [];
                     masterUnit = imp.masterUnit || [];
@@ -605,33 +2110,93 @@
                     localStorage.setItem('koperasi_units', JSON.stringify(masterUnit));
                     updateMasterDatalist();
                     renderData();
-                    showToast("Restore Berhasil!");
-                } catch(err) { showToast("File Error!"); }
+                    showToast("Data berhasil dipulihkan!");
+                } catch(_err) { 
+                    showToast("Gagal membaca file backup!", true); 
+                }
+                event.target.value = '';
             };
-            reader.readAsText(event.target.files[0]);
-        }
+            reader.readAsText(file);
+        };
 
-        function showToast(msg) {
+        function showToast(msg, isError = false) {
             const t = document.getElementById('toast');
-            t.innerText = msg; 
-            t.classList.remove('opacity-0');
-            setTimeout(() => t.classList.add('opacity-0'), 2500);
+            const tMsg = document.getElementById('toastMsg');
+            tMsg.innerText = msg;
+            t.className = `fixed bottom-6 left-1/2 transform -translate-x-1/2 ${isError ? 'bg-rose-600' : 'bg-slate-900'} text-white px-5 py-3 rounded-2xl shadow-xl transition-all duration-300 pointer-events-none text-xs font-bold z-[120] flex items-center gap-2 no-print opacity-100`;
+            setTimeout(() => {
+                t.classList.remove('opacity-100');
+                t.classList.add('opacity-0');
+            }, 2800);
         }
 
-        // Inisialisasi Awal
-        window.onload = function() {
-            updateMasterDatalist();
-            renderData();
-            updateStats();
-            lucide.createIcons(); // Inisialisasi icon saat halaman dimuat
-        };
+        // Event delegation terpusat agar klik pada tombol maupun ikon di dalamnya selalu terbaca andal
+        function bindMainViewEvents() {
+            const mainViewEl = document.getElementById('mainView');
+            if (!mainViewEl || mainViewEl.dataset.bound === 'true') return;
+            mainViewEl.dataset.bound = 'true';
 
-        // Pastikan icon dirender ulang setiap kali data berubah
-        const originalRenderData = renderData;
-        renderData = function() {
-            originalRenderData();
-            lucide.createIcons();
-        };
+            mainViewEl.addEventListener('change', function(e) {
+                const ctrl = e.target.closest('input[type="checkbox"][data-action]');
+                if (!ctrl) return;
+                const action = ctrl.getAttribute('data-action');
+                if (action === 'select-item') {
+                    const rawId = decodeURIComponent(ctrl.getAttribute('data-item-id') || '');
+                    window.toggleBulkSelect(rawId);
+                } else if (action === 'toggle-unit') {
+                    const unit = decodeURIComponent(ctrl.getAttribute('data-unit') || '');
+                    const date = decodeURIComponent(ctrl.getAttribute('data-date') || '');
+                    window.toggleSelectUnitItems(unit, date, ctrl.checked);
+                }
+            });
+
+            mainViewEl.addEventListener('click', function(e) {
+                const actionBtn = e.target.closest('button[data-action]');
+                if (!actionBtn) return;
+
+                const action = actionBtn.getAttribute('data-action');
+                const rawId = decodeURIComponent(actionBtn.getAttribute('data-item-id') || '');
+
+                if (action === 'wa') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const unit = decodeURIComponent(actionBtn.getAttribute('data-unit') || '');
+                    const date = decodeURIComponent(actionBtn.getAttribute('data-date') || '');
+                    window.shareToWhatsApp(unit, date);
+                } else if (action === 'edit') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    window.openEditModal(rawId);
+                } else if (action === 'delete' || action === 'delete-done') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    window.deleteItem(rawId);
+                } else if (action === 'ada') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    window.openModalUpdate(rawId);
+                } else if (action === 'receipt') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    window.openReceiptModal(rawId);
+                } else if (action === 'print-unit') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const unit = decodeURIComponent(actionBtn.getAttribute('data-unit') || '');
+                    const date = decodeURIComponent(actionBtn.getAttribute('data-date') || '');
+                    window.printUnitData(date, unit);
+                }
+            });
+        }
+
+        // Inisialisasi saat halaman siap
+        window.addEventListener('DOMContentLoaded', function() {
+            bindMainViewEvents();
+            updateMasterDatalist();
+            updateStats();
+            renderData();
+            refreshIcons();
+        });
     </script>
 </body>
 </html>
